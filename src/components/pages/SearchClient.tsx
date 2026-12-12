@@ -1,0 +1,686 @@
+"use client";
+
+import { useEffect, useId, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  CATEGORY_LABELS,
+  formatRatingId,
+  formatRupiah,
+  MARKETPLACE_LABELS,
+  type CategoryId,
+  type Marketplace,
+  type SearchProductResult,
+} from "@/lib/engine";
+import type { SearchResponse, SortOption } from "@/lib/providers";
+import { SearchBoxWithAutocomplete } from "@/components/ui/SearchBoxWithAutocomplete";
+import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
+import { FavoriteButton } from "@/components/ui/FavoriteButton";
+
+const CATEGORIES: Array<{ id: CategoryId | "all"; label: string }> = [
+  { id: "all", label: "Semua Kategori" },
+  { id: "bantalan-headphone", label: CATEGORY_LABELS["bantalan-headphone"] },
+  { id: "antigores-tablet", label: CATEGORY_LABELS["antigores-tablet"] },
+  { id: "silikon-earphone", label: CATEGORY_LABELS["silikon-earphone"] },
+];
+
+const SORT_OPTIONS: Array<{ id: SortOption; label: string }> = [
+  { id: "total_asc", label: "Total terendah" },
+  { id: "trust_desc", label: "Trust tertinggi" },
+  { id: "listed_asc", label: "Etalase terendah" },
+];
+
+interface SearchClientProps {
+  initialData: SearchResponse;
+}
+
+export function SearchClient({ initialData }: SearchClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const priceSliderId = useId();
+  const statusRegionId = useId();
+
+  const initialQ = searchParams.get("q") ?? "";
+  const initialCatParam = searchParams.get("category") ?? "all";
+  const initialCategory: CategoryId | "all" =
+    initialCatParam === "bantalan-headphone" ||
+    initialCatParam === "antigores-tablet" ||
+    initialCatParam === "silikon-earphone"
+      ? initialCatParam
+      : "all";
+  const initialSortParam = searchParams.get("sort");
+  const initialSort: SortOption =
+    initialSortParam === "trust_desc" || initialSortParam === "listed_asc"
+      ? initialSortParam
+      : "total_asc";
+  const initialSimulateError = searchParams.get("simulateError") === "1";
+
+  const [query, setQuery] = useState(initialQ);
+  const [category, setCategory] = useState<CategoryId | "all">(initialCategory);
+  const [marketplaces, setMarketplaces] = useState<Marketplace[]>([
+    "shopee",
+    "tokopedia",
+  ]);
+  const [maxPrice, setMaxPrice] = useState<number>(initialData.maxCatalogPrice);
+  const [minTrustOnly, setMinTrustOnly] = useState(false);
+  const [freeShippingOnly, setFreeShippingOnly] = useState(false);
+  const [sort, setSort] = useState<SortOption>(initialSort);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  const [results, setResults] = useState<SearchProductResult[]>(
+    initialData.results
+  );
+  const [maxCatalogPrice, setMaxCatalogPrice] = useState<number>(
+    initialData.maxCatalogPrice
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
+  const [resetCount, setResetCount] = useState(0);
+  const [simulateErrorFlag, setSimulateErrorFlag] = useState(initialSimulateError);
+
+  const requestKey = useMemo(
+    () =>
+      JSON.stringify({
+        q: query.trim(),
+        category,
+        marketplaces,
+        maxPrice,
+        minTrustOnly,
+        freeShippingOnly,
+        sort,
+        simulateErrorFlag,
+        retryToken,
+      }),
+    [
+      query,
+      category,
+      marketplaces,
+      maxPrice,
+      minTrustOnly,
+      freeShippingOnly,
+      sort,
+      simulateErrorFlag,
+      retryToken,
+    ]
+  );
+
+  const isDefaultSsrQuery =
+    !initialQ.trim() &&
+    initialCategory === "all" &&
+    initialSort === "total_asc" &&
+    !initialSimulateError;
+
+  const [settledKey, setSettledKey] = useState<string>(
+    isDefaultSsrQuery ? requestKey : ""
+  );
+
+  const loading = settledKey !== requestKey;
+
+  useEffect(() => {
+    if (settledKey === requestKey) return;
+    const controller = new AbortController();
+
+    (async () => {
+      try {
+        const params = new URLSearchParams();
+        if (query.trim()) params.set("q", query.trim());
+        if (category !== "all") params.set("category", category);
+        if (marketplaces.length > 0 && marketplaces.length < 2) {
+          params.set("marketplace", marketplaces.join(","));
+        }
+        if (maxPrice < maxCatalogPrice) {
+          params.set("maxPrice", String(maxPrice));
+        }
+        if (minTrustOnly) params.set("minTrust", "70");
+        if (freeShippingOnly) params.set("freeShippingOnly", "true");
+        params.set("sort", sort);
+        if (simulateErrorFlag) params.set("simulateError", "1");
+
+        const res = await fetch(`/api/search?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const json = (await res.json()) as SearchResponse & { error?: string };
+        if (controller.signal.aborted) return;
+
+        if (!res.ok) {
+          throw new Error(json.error ?? "Gagal memuat hasil pencarian.");
+        }
+
+        setResults(json.results);
+        if (json.maxCatalogPrice) {
+          setMaxCatalogPrice(json.maxCatalogPrice);
+        }
+        setError(null);
+        setSettledKey(requestKey);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Terjadi gangguan saat memuat data pencarian."
+        );
+        setSettledKey(requestKey);
+      }
+    })();
+
+    return () => controller.abort();
+  }, [
+    requestKey,
+    settledKey,
+    query,
+    category,
+    marketplaces,
+    maxPrice,
+    maxCatalogPrice,
+    minTrustOnly,
+    freeShippingOnly,
+    sort,
+    simulateErrorFlag,
+  ]);
+
+  const syncUrl = (
+    nextQ: string,
+    nextCat: CategoryId | "all",
+    nextSort: SortOption
+  ) => {
+    const params = new URLSearchParams();
+    if (nextQ.trim()) params.set("q", nextQ.trim());
+    if (nextCat !== "all") params.set("category", nextCat);
+    if (nextSort !== "total_asc") params.set("sort", nextSort);
+    const qs = params.toString();
+    router.replace(qs ? `/cari?${qs}` : "/cari", { scroll: false });
+  };
+
+  const toggleMarketplace = (mp: Marketplace) => {
+    setMarketplaces((prev) => {
+      if (prev.includes(mp)) {
+        if (prev.length === 1) return prev;
+        return prev.filter((item) => item !== mp);
+      }
+      return [...prev, mp];
+    });
+  };
+
+  const resetAllFilters = () => {
+    setQuery("");
+    setCategory("all");
+    setMarketplaces(["shopee", "tokopedia"]);
+    setMaxPrice(maxCatalogPrice);
+    setMinTrustOnly(false);
+    setFreeShippingOnly(false);
+    setSort("total_asc");
+    setSimulateErrorFlag(false);
+    setResetCount((n) => n + 1);
+    syncUrl("", "all", "total_asc");
+  };
+
+  const activeFilterCount =
+    (category !== "all" ? 1 : 0) +
+    (marketplaces.length === 1 ? 1 : 0) +
+    (maxPrice < maxCatalogPrice ? 1 : 0) +
+    (minTrustOnly ? 1 : 0) +
+    (freeShippingOnly ? 1 : 0);
+
+  return (
+    <div className="vc-container pt-[112px] pb-16 md:pt-[124px] md:pb-24 space-y-12">
+      {/* Page Title directly on fixed wallpaper (white / white 80%) */}
+      <header className="space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.12] tracking-[-0.02em] text-white">
+              Cari & bandingkan harga total
+            </h1>
+            <p className="max-w-[54ch] text-[15px] font-normal leading-[1.6] text-white/80">
+              Total mencakup harga etalase, ongkir Reguler, biaya layanan, dan syarat voucher di
+              Shopee maupun Tokopedia.
+            </p>
+          </div>
+          <p
+            id={statusRegionId}
+            aria-live="polite"
+            className="font-num text-[14px] font-medium text-white/85 shrink-0"
+          >
+            {loading ? "Menghitung penawaran..." : `${results.length} produk ditemukan`}
+          </p>
+        </div>
+
+        <SearchBoxWithAutocomplete
+          key={resetCount}
+          variant="glass"
+          initialQuery={query}
+          onSubmitQuery={(q) => {
+            setQuery(q);
+            setSimulateErrorFlag(false);
+            syncUrl(q, category, sort);
+          }}
+          buttonLabel="Cari"
+        />
+
+        {/* Category Pills */}
+        <div
+          className="flex flex-wrap items-center gap-2 py-1"
+          role="group"
+          aria-label="Filter kategori produk"
+        >
+          {CATEGORIES.map((cat) => {
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setCategory(cat.id);
+                  syncUrl(query, cat.id, sort);
+                }}
+                className={`vc-control-lift min-h-[40px] rounded-full border-[1.5px] border-vc-ink px-4 text-[13px] font-medium cursor-pointer ${
+                  active
+                    ? "bg-vc-blue text-vc-white"
+                    : "bg-vc-white/80 text-vc-ink hover:bg-vc-white"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Main Content Grid: Filter Sidebar Panel + Compact List Panel */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Mobile Filter Toggle */}
+        <div className="flex items-center justify-between gap-3 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileFilterOpen((o) => !o)}
+            aria-expanded={mobileFilterOpen}
+            className="vc-btn-secondary px-5 text-[14px]"
+          >
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="font-num rounded-full bg-vc-blue px-2 py-0.5 text-[11px] font-bold text-vc-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="min-h-[44px] px-3 text-[14px] font-medium text-white underline underline-offset-4 cursor-pointer"
+            >
+              Reset filter
+            </button>
+          )}
+        </div>
+
+        {/* Filter Sidebar Panel (NO nested bordered boxes; hairline-divided rows) */}
+        <aside
+          aria-label="Filter pencarian"
+          className={`lg:col-span-3 min-w-0 ${
+            mobileFilterOpen ? "block" : "hidden lg:block"
+          }`}
+        >
+          <div className="vc-panel p-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] font-bold text-vc-ink">Filter</h2>
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="text-[13px] font-medium text-vc-blue hover:underline cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <fieldset className="space-y-2">
+              <legend className="text-[13px] font-medium text-vc-gray-dark pb-1">
+                Marketplace
+              </legend>
+              <div className="divide-y divide-vc-hairline border-y border-vc-hairline">
+                {(["shopee", "tokopedia"] as Marketplace[]).map((mp) => {
+                  const checked = marketplaces.includes(mp);
+                  return (
+                    <label
+                      key={mp}
+                      className="flex min-h-[44px] items-center gap-3 py-2 text-[14px] font-normal text-vc-ink cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleMarketplace(mp)}
+                        className="vc-check"
+                      />
+                      <span>{MARKETPLACE_LABELS[mp]}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div className="space-y-3 border-t border-vc-hairline pt-6">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor={priceSliderId}
+                  className="text-[13px] font-medium text-vc-gray-dark"
+                >
+                  Maks. total bayar
+                </label>
+                <span className="font-num text-[14px] font-medium text-vc-ink">
+                  {formatRupiah(maxPrice)}
+                </span>
+              </div>
+              <input
+                id={priceSliderId}
+                type="range"
+                min={30000}
+                max={maxCatalogPrice}
+                step={10000}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="vc-range"
+              />
+              <div className="font-num flex justify-between text-[12px] font-normal text-vc-gray-dark">
+                <span>Rp30.000</span>
+                <span>{formatRupiah(maxCatalogPrice)}</span>
+              </div>
+            </div>
+
+            <fieldset className="space-y-4 border-t border-vc-hairline pt-6">
+              <legend className="text-[13px] font-medium text-vc-gray-dark">
+                Preferensi
+              </legend>
+              <label className="flex items-start gap-3 text-[14px] text-vc-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={minTrustOnly}
+                  onChange={(e) => setMinTrustOnly(e.target.checked)}
+                  className="vc-check mt-0.5 shrink-0"
+                />
+                <span>
+                  <span className="font-medium block">Hanya Trust Score ≥ 70</span>
+                  <span className="text-[13px] font-normal text-vc-gray-dark">
+                    Saring toko berisiko dan pola ulasan mencurigakan.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 text-[14px] text-vc-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={freeShippingOnly}
+                  onChange={(e) => setFreeShippingOnly(e.target.checked)}
+                  className="vc-check mt-0.5 shrink-0"
+                />
+                <span>
+                  <span className="font-medium block">Subsidi gratis ongkir</span>
+                  <span className="text-[13px] font-normal text-vc-gray-dark">
+                    Hanya penawaran yang memenuhi syarat gratis ongkir.
+                  </span>
+                </span>
+              </label>
+            </fieldset>
+          </div>
+        </aside>
+
+        {/* Results Column: ONE Dense Glass Panel containing Compact Hairline-Divided Rows */}
+        <section
+          aria-label="Daftar hasil produk"
+          className="lg:col-span-9 min-w-0 space-y-4"
+        >
+          {/* Sort Bar */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-[14px] font-normal text-white/85">
+              Urutkan berdasarkan
+            </span>
+            <div
+              role="group"
+              aria-label="Urutan hasil"
+              className="grid w-full grid-cols-3 rounded-full border-[1.5px] border-vc-ink bg-vc-white/80 p-1 backdrop-blur-md sm:inline-flex sm:w-auto"
+            >
+              {SORT_OPTIONS.map((option) => {
+                const active = sort === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSort(option.id);
+                      syncUrl(query, category, option.id);
+                    }}
+                    className={`flex min-h-[38px] items-center justify-center rounded-full px-3 py-1.5 text-center text-[12px] leading-tight font-medium transition-colors cursor-pointer sm:px-4 sm:text-[13px] sm:whitespace-nowrap ${
+                      active
+                        ? "bg-vc-blue text-vc-white"
+                        : "text-vc-ink hover:bg-vc-white/70"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Error State */}
+          {error && (
+            <div
+              role="alert"
+              className="vc-panel-dense p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="space-y-1">
+                <h2 className="text-[16px] font-bold text-vc-ink">
+                  Gagal memuat penawaran
+                </h2>
+                <p className="text-[14px] font-normal text-vc-gray-dark">{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSimulateErrorFlag(false);
+                  setRetryToken((n) => n + 1);
+                }}
+                className="vc-btn-primary px-5 text-[14px] shrink-0"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
+
+          {/* Skeleton Loading State */}
+          {loading && !error && (
+            <div
+              role="progressbar"
+              aria-label="Memuat daftar produk"
+              className="vc-panel-dense divide-y divide-vc-hairline"
+            >
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-2.5 flex-1">
+                    <div className="vc-skeleton h-5 w-3/5" />
+                    <div className="vc-skeleton h-4 w-2/5" />
+                    <div className="vc-skeleton h-6 w-28" />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="vc-skeleton h-8 w-28" />
+                    <div className="vc-skeleton h-11 w-24" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Empty State */}
+          {!loading && !error && results.length === 0 && (
+            <div className="vc-panel-dense p-8 text-center space-y-4">
+              <h2 className="text-[20px] font-bold text-vc-ink">
+                Tidak ada produk yang cocok dengan filter kamu
+              </h2>
+              <p className="text-[15px] font-normal text-vc-gray-dark max-w-md mx-auto">
+                Longgarkan batas total harga, ubah kata kunci, atau hitung langsung dua penawaran
+                pilihanmu lewat Bandingkan Sendiri.
+              </p>
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="vc-btn-primary px-6 text-[14px]"
+                >
+                  Reset semua filter
+                </button>
+                <Link
+                  href="/bandingkan"
+                  className="vc-btn-secondary px-6 text-[14px]"
+                >
+                  Bandingkan sendiri
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Compact Result List inside ONE Frosted Panel */}
+          {!loading && !error && results.length > 0 && (
+            <div className="vc-panel-dense overflow-hidden">
+              <ul className="divide-y divide-vc-hairline">
+                {results.map((item, idx) => {
+                  const displayOffer =
+                    sort === "trust_desc"
+                      ? item.mostTrustedOffer
+                      : sort === "listed_asc"
+                        ? item.cheapestListedOffer
+                        : item.bestOffer;
+
+                  const isLowestHighlighted = idx === 0 && sort === "total_asc";
+
+                  // Max 2 chips total: Trust badge + at most 1 neutral informative chip
+                  const secondChip =
+                    displayOffer.store.trustBand === "berisiko"
+                      ? "Waspada ulasan"
+                      : displayOffer.offer.id === item.bestOffer.offer.id &&
+                          item.offerCount > 1
+                        ? "Total Terendah"
+                        : null;
+
+                  const displayOfferHasHigherTotal =
+                    displayOffer.cost.listedPrice < displayOffer.cost.totalPrice;
+                  const competingTrapOffer =
+                    !displayOfferHasHigherTotal &&
+                    item.cheapestListedOffer.cost.listedPrice <
+                      item.cheapestListedOffer.cost.totalPrice
+                      ? item.cheapestListedOffer
+                      : null;
+
+                  return (
+                    <li
+                      key={item.product.slug}
+                      className="p-5 sm:p-6 transition-colors hover:bg-vc-white/50"
+                    >
+                      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                        {/* Left Info Block */}
+                        <div className="min-w-0 space-y-2">
+                          <div>
+                            <h2 className="text-[17px] font-bold leading-snug text-vc-ink">
+                              <Link
+                                href={`/produk/${item.product.slug}`}
+                                className="hover:text-vc-blue"
+                              >
+                                {item.product.name}
+                              </Link>
+                            </h2>
+                            <p className="text-[13px] font-normal text-vc-gray-dark">
+                              {item.product.categoryLabel} · {item.product.variant} ·{" "}
+                              {item.offerCount} toko
+                            </p>
+                          </div>
+
+                          <p className="text-[14px] font-normal text-vc-gray-dark">
+                            <Link
+                              href={`/toko/${displayOffer.store.id}`}
+                              className="font-medium text-vc-ink hover:text-vc-blue"
+                            >
+                              {displayOffer.store.name}
+                            </Link>{" "}
+                            · {MARKETPLACE_LABELS[displayOffer.offer.marketplace]} · Rating{" "}
+                            <span className="font-num">
+                              {formatRatingId(displayOffer.store.averageRating)}
+                            </span>{" "}
+                            ({displayOffer.store.reviewCount})
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                            <TrustScoreBadge
+                              score={displayOffer.store.trustScore}
+                              band={displayOffer.store.trustBand}
+                              bandLabel={displayOffer.store.trustBandLabel}
+                            />
+                            {secondChip && (
+                              <span className="rounded-full border-[1.5px] border-vc-ink bg-vc-white/70 px-2.5 py-0.5 text-[12px] font-medium text-vc-ink">
+                                {secondChip}
+                              </span>
+                            )}
+                          </div>
+
+                          {displayOfferHasHigherTotal && (
+                            <p className="font-num text-[13px] font-normal text-vc-gray-dark">
+                              Etalase {formatRupiah(displayOffer.cost.listedPrice)}, bayar{" "}
+                              {formatRupiah(displayOffer.cost.totalPrice)}
+                            </p>
+                          )}
+                          {competingTrapOffer && (
+                            <p className="font-num text-[13px] font-normal text-vc-gray-dark">
+                              Etalase termurah{" "}
+                              {formatRupiah(competingTrapOffer.cost.listedPrice)}, bayar{" "}
+                              {formatRupiah(competingTrapOffer.cost.totalPrice)}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Right Price + Actions */}
+                        <div className="flex items-center justify-between gap-3 sm:justify-end sm:gap-4 shrink-0">
+                          <div className="min-w-0 sm:text-right">
+                            <p
+                              className={`font-num text-[24px] sm:text-[28px] font-bold leading-none ${
+                                isLowestHighlighted ? "text-vc-blue" : "text-vc-ink"
+                              }`}
+                            >
+                              {formatRupiah(displayOffer.cost.totalPrice)}
+                            </p>
+                            <p className="font-num mt-1 text-[13px] sm:text-[14px] font-normal text-vc-gray-dark">
+                              {displayOffer.cost.isProvisional
+                                ? `Total sementara · etalase ${formatRupiah(displayOffer.cost.listedPrice)}`
+                                : `etalase ${formatRupiah(displayOffer.cost.listedPrice)}`}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <FavoriteButton
+                              productSlug={item.product.slug}
+                              productName={item.product.name}
+                            />
+                            <Link
+                              href={`/produk/${item.product.slug}`}
+                              aria-label={`Detail penawaran ${item.product.name}`}
+                              className="vc-btn-primary px-5 text-[14px]"
+                            >
+                              Detail
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
