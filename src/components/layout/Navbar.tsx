@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Bell, Menu, X } from "lucide-react";
 import { useVeriCartStore } from "@/lib/store/useVeriCartStore";
+import { usePlan } from "@/lib/store/usePlanStore";
 
 const NAV_ITEMS = [
   { href: "/cari", id: "cari", label: "Cari" },
@@ -50,14 +51,36 @@ function useActiveNavState() {
     return 0;
   };
 
-  return { isItemActive, getBadgeCount };
+  return { pathname, isItemActive, getBadgeCount };
+}
+
+function PlanIndicatorPill({ onClick }: { onClick?: () => void }) {
+  const pathname = usePathname();
+  const { config, isPlus } = usePlan();
+  const active = pathname === "/paket";
+
+  return (
+    <Link
+      href="/paket"
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      aria-label={`Paket aktif: ${config.label}. Buka halaman Paket`}
+      className={`vc-control-lift inline-flex h-8 sm:h-9 shrink-0 items-center rounded-full px-3 sm:px-3.5 text-[12px] sm:text-[13px] font-medium transition-colors ${
+        active || isPlus
+          ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+          : "vc-control-outline bg-vc-white/75 text-vc-ink hover:bg-vc-white"
+      }`}
+    >
+      {config.label}
+    </Link>
+  );
 }
 
 function DesktopNavLinks() {
   const { isItemActive, getBadgeCount } = useActiveNavState();
 
   return (
-    <ul className="hidden md:flex items-center gap-1.5">
+    <ul className="hidden md:flex items-center gap-0.5 lg:gap-1">
       {NAV_ITEMS.map((item) => {
         const active = isItemActive(item.id);
         const badgeCount = getBadgeCount(item.id);
@@ -67,14 +90,19 @@ function DesktopNavLinks() {
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition-colors ${
+              className={`inline-flex h-9 lg:h-10 items-center gap-1 lg:gap-1.5 rounded-full px-2.5 lg:px-3.5 text-[13px] lg:text-[14px] font-medium whitespace-nowrap transition-colors ${
                 active
-                  ? "bg-vc-blue text-vc-white border-[1.5px] border-vc-ink"
-                  : "border-[1.5px] border-transparent text-vc-ink hover:bg-vc-white/60"
+                  ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                  : "border border-transparent text-vc-ink hover:bg-vc-white/60"
               }`}
             >
               {item.id === "pantauan" && (
-                <Bell size={14} strokeWidth={1.75} aria-hidden="true" />
+                <Bell
+                  size={14}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="hidden lg:inline-block"
+                />
               )}
               <span>{item.label}</span>
               {badgeCount > 0 && (
@@ -84,10 +112,10 @@ function DesktopNavLinks() {
                       ? `${badgeCount} target tercapai`
                       : `${badgeCount} favorit`
                   }
-                  className={`font-num inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                  className={`font-num inline-flex h-4.5 min-w-4.5 lg:h-5 lg:min-w-5 items-center justify-center rounded-full px-1 lg:px-1.5 text-[10px] lg:text-[11px] font-bold ${
                     active
                       ? "bg-vc-white text-vc-ink"
-                      : "bg-vc-blue text-vc-white border border-vc-ink"
+                      : "bg-vc-blue text-vc-white border border-vc-blue-dark"
                   }`}
                 >
                   {badgeCount}
@@ -102,7 +130,8 @@ function DesktopNavLinks() {
 }
 
 function MobileDrawerLinks({ onNavigate }: { onNavigate: () => void }) {
-  const { isItemActive, getBadgeCount } = useActiveNavState();
+  const { pathname, isItemActive, getBadgeCount } = useActiveNavState();
+  const { config } = usePlan();
 
   return (
     <ul className="space-y-2">
@@ -117,8 +146,8 @@ function MobileDrawerLinks({ onNavigate }: { onNavigate: () => void }) {
               aria-current={active ? "page" : undefined}
               className={`flex min-h-[44px] items-center justify-between rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${
                 active
-                  ? "bg-vc-blue text-vc-white border-[1.5px] border-vc-ink"
-                  : "border-[1.5px] border-transparent text-vc-ink hover:border-vc-ink hover:bg-vc-white/70"
+                  ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                  : "border border-transparent text-vc-ink hover:border-vc-control-border hover:bg-vc-white/70"
               }`}
             >
               <span className="inline-flex items-center gap-2">
@@ -132,7 +161,7 @@ function MobileDrawerLinks({ onNavigate }: { onNavigate: () => void }) {
                   className={`font-num inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
                     active
                       ? "bg-vc-white text-vc-ink"
-                      : "bg-vc-blue text-vc-white border border-vc-ink"
+                      : "bg-vc-blue text-vc-white border border-vc-blue-dark"
                   }`}
                 >
                   {badgeCount}
@@ -142,6 +171,23 @@ function MobileDrawerLinks({ onNavigate }: { onNavigate: () => void }) {
           </li>
         );
       })}
+      <li>
+        <Link
+          href="/paket"
+          onClick={onNavigate}
+          aria-current={pathname === "/paket" ? "page" : undefined}
+          className={`flex min-h-[44px] items-center justify-between rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${
+            pathname === "/paket"
+              ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+              : "border border-transparent text-vc-ink hover:border-vc-control-border hover:bg-vc-white/70"
+          }`}
+        >
+          <span>Paket</span>
+          <span className="text-[12px] font-medium opacity-80">
+            {config.label}
+          </span>
+        </Link>
+      </li>
     </ul>
   );
 }
@@ -161,7 +207,7 @@ export function Navbar() {
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4 sm:px-6">
-      <div className="vc-glass-nav pointer-events-auto mx-auto flex h-[56px] max-w-[1100px] items-center justify-between gap-4 rounded-full px-5">
+      <div className="vc-glass-nav pointer-events-auto mx-auto flex h-[56px] max-w-[1100px] items-center justify-between gap-2 lg:gap-3 rounded-full px-3.5 sm:px-4 lg:px-5">
         <Link
           href="/"
           aria-label="Beranda VeriCart"
@@ -173,19 +219,19 @@ export function Navbar() {
             alt="VeriCart"
             width={137}
             height={32}
-            className="h-7 w-auto sm:h-8"
+            className="h-6.5 w-auto lg:h-8"
           />
         </Link>
 
-        <nav aria-label="Utama" className="flex items-center">
+        <nav aria-label="Utama" className="flex items-center gap-1.5 lg:gap-2 min-w-0">
           <Suspense
             fallback={
-              <ul className="hidden md:flex items-center gap-1.5">
+              <ul className="hidden md:flex items-center gap-1">
                 {NAV_ITEMS.map((item) => (
                   <li key={item.id}>
                     <Link
                       href={item.href}
-                      className="inline-flex h-10 items-center rounded-full px-4 text-[14px] font-medium text-vc-ink"
+                      className="inline-flex h-9 lg:h-10 items-center rounded-full px-2.5 lg:px-3.5 text-[13px] lg:text-[14px] font-medium text-vc-ink"
                     >
                       {item.label}
                     </Link>
@@ -197,12 +243,19 @@ export function Navbar() {
             <DesktopNavLinks />
           </Suspense>
 
+          <span
+            aria-hidden="true"
+            className="hidden lg:inline-block h-5 w-px bg-vc-hairline mx-0.5"
+          />
+
+          <PlanIndicatorPill />
+
           <button
             type="button"
             onClick={openMenu}
             aria-label="Buka menu navigasi"
             aria-controls="mobile-nav-drawer"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-vc-ink bg-vc-white/70 text-vc-ink hover:bg-vc-white cursor-pointer md:hidden"
+            className="vc-control-outline inline-flex h-10 w-10 items-center justify-center rounded-full bg-vc-white/75 text-vc-ink hover:bg-vc-white cursor-pointer md:hidden"
           >
             <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -221,7 +274,7 @@ export function Navbar() {
         }}
         className="vc-mobile-drawer pointer-events-auto"
       >
-        <div className="ml-auto flex h-full w-[min(320px,84dvw)] flex-col justify-between border-l border-vc-ink bg-vc-white p-6">
+        <div className="ml-auto flex h-full w-[min(320px,84dvw)] flex-col justify-between border-l border-vc-panel-border bg-vc-white p-6">
           <div className="space-y-6">
             <div className="flex items-center justify-between border-b border-vc-hairline pb-4">
               <Link href="/" onClick={closeMenu} aria-label="Beranda VeriCart">
@@ -239,7 +292,7 @@ export function Navbar() {
                 type="button"
                 onClick={closeMenu}
                 aria-label="Tutup menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-vc-ink bg-vc-white text-vc-ink hover:bg-vc-blue-soft/40 cursor-pointer"
+                className="vc-control-outline inline-flex h-10 w-10 items-center justify-center rounded-full bg-vc-white text-vc-ink hover:bg-vc-blue-soft/40 cursor-pointer"
               >
                 <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>

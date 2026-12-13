@@ -19,8 +19,8 @@ import { createPrng, hashString } from "./prng";
 // ---------------------------------------------------------------------------
 export const STORES: StoreRecord[] = [
   {
-    id: "toko-suarakampus-official",
-    name: "SuaraKampus Official",
+    id: "toko-suaraprima-official",
+    name: "SuaraPrima Official",
     marketplace: "tokopedia",
     city: "Bandung",
     badge: "Official Store",
@@ -34,8 +34,8 @@ export const STORES: StoreRecord[] = [
     updatedAt: "2026-12-12",
   },
   {
-    id: "toko-elektronik-pelajar",
-    name: "Elektronik Pelajar ID",
+    id: "toko-elektronik-prima",
+    name: "Elektronik Prima ID",
     marketplace: "shopee",
     city: "Yogyakarta",
     badge: "Official Store",
@@ -49,8 +49,8 @@ export const STORES: StoreRecord[] = [
     updatedAt: "2026-12-12",
   },
   {
-    id: "toko-layar-mahasiswa",
-    name: "Layar Mahasiswa Store",
+    id: "toko-layar-prima",
+    name: "Layar Prima Store",
     marketplace: "tokopedia",
     city: "Jakarta Selatan",
     badge: "Official Store",
@@ -64,8 +64,8 @@ export const STORES: StoreRecord[] = [
     updatedAt: "2026-12-12",
   },
   {
-    id: "toko-aksesoris-kost",
-    name: "Aksesoris Kost Store",
+    id: "toko-aksesoris-harian",
+    name: "Aksesoris Harian Store",
     marketplace: "shopee",
     city: "Depok",
     badge: "Star+",
@@ -226,7 +226,7 @@ const PRODUCT_SEEDS: ProductSeed[] = [
       "Bantalan pengganti kulit protein lembut dengan ring klip presisi agar isolasi ANC Sony WH-1000XM5 tetap rapat.",
     specs: ["Kulit protein lembut", "Memory foam 22 mm", "Klip snap-on presisi", "Hitam Matte"],
     typicalStudentUse:
-      "Mengganti ear pad mengelupas pada headphone kuliah dan belajar di perpustakaan.",
+      "Mengganti ear pad mengelupas pada headphone kerja harian dan sesi dengar panjang.",
     variant: "Kulit Protein · Hitam · 1 Pasang",
     compatibility: "Khusus Sony WH-1000XM5 (tidak cocok untuk XM4/XM3)",
   },
@@ -236,10 +236,10 @@ const PRODUCT_SEEDS: ProductSeed[] = [
     brand: "AudioCare",
     category: "bantalan-headphone",
     summary:
-      "Bantalan lapis gel pendingin dengan kain breathable agar telinga tidak mudah gerah saat sesi belajar panjang.",
+      "Bantalan lapis gel pendingin dengan kain breathable agar telinga tidak mudah gerah saat pemakaian panjang.",
     specs: ["Lapisan cooling gel", "Kain mesh breathable", "Termasuk filter busa dalam", "Hitam"],
     typicalStudentUse:
-      "Pemakaian headphone 4–6 jam saat mengerjakan tugas akhir atau rapat daring.",
+      "Pemakaian headphone 4–6 jam saat bekerja, mengedit dokumen, atau rapat daring.",
     variant: "Cooling Gel + Mesh · Hitam · 1 Pasang",
     compatibility: "Kompatibel Sony WH-1000XM4 (oval 98×78 mm)",
   },
@@ -252,7 +252,7 @@ const PRODUCT_SEEDS: ProductSeed[] = [
       "Ear pad kulit sintetis lentur dengan scrim bertanda L/R dan perekat bawaan untuk pemasangan cepat.",
     specs: ["Scrim L/R bawaan", "Memory foam densitas tinggi", "Kulit protein", "Smoke White / Hitam"],
     typicalStudentUse:
-      "Mengembalikan kenyamanan pemakaian Bose QC45/QC35 II untuk perjalanan kampus.",
+      "Mengembalikan kenyamanan pemakaian Bose QC45/QC35 II untuk perjalanan harian.",
     variant: "Kulit Protein · Hitam · 1 Pasang + Scrim",
     compatibility: "Kompatibel Bose QC45, QC35 II, QC35, QC25",
   },
@@ -262,10 +262,10 @@ const PRODUCT_SEEDS: ProductSeed[] = [
     brand: "PadLab",
     category: "bantalan-headphone",
     summary:
-      "Bantalan bahan kain velour adem dengan bibir karet elastis untuk headset gaming dan kelas online.",
+      "Bantalan bahan kain velour adem dengan bibir karet elastis untuk headset gaming dan panggilan daring.",
     specs: ["Bahan velour adem", "Busa empuk 25 mm", "Jahitan ganda", "Hitam"],
     typicalStudentUse:
-      "Mengurangi panas di telinga saat kuliah online, editing video, atau main gim di kos.",
+      "Mengurangi panas di telinga saat rapat daring, editing video, atau main gim di rumah.",
     variant: "Velour Breathable · Hitam · 1 Pasang",
     compatibility: "Kompatibel Logitech G Pro, G Pro X, G Pro X Wireless",
   },
@@ -278,7 +278,7 @@ const PRODUCT_SEEDS: ProductSeed[] = [
       "Bantalan oval tebal dengan karakter suara netral agar respons bass dan vokal headphone monitoring tetap terjaga.",
     specs: ["Ketebalan 26 mm", "Kulit PU tahan keringat", "Profil oval standar", "Hitam"],
     typicalStudentUse:
-      "Monitoring audio podcast, tugas multimedia, dan kelas produksi musik.",
+      "Monitoring audio podcast, produksi konten multimedia, dan rekaman musik.",
     variant: "PU Leather · Hitam · 1 Pasang",
     compatibility: "Kompatibel ATH-M50x, M50xBT2, M40x, M30x, M20x",
   },
@@ -303,10 +303,10 @@ const PRODUCT_SEEDS: ProductSeed[] = [
     brand: "ClearMate",
     category: "antigores-tablet",
     summary:
-      "Pelindung layar bertekstur kertas halus untuk menulis catatan kuliah dengan Apple Pencil tanpa licin.",
+      "Pelindung layar bertekstur kertas halus untuk menulis catatan dengan Apple Pencil tanpa licin.",
     specs: ["Tekstur kertas matte", "Anti-glare lampu ruang", "Tipis 0,15 mm", "Kit pasang lengkap"],
     typicalStudentUse:
-      "Mencatat materi kuliah dan anotasi PDF dengan stylus di iPad 10th Gen.",
+      "Mencatat harian dan anotasi PDF dengan stylus di iPad 10th Gen.",
     variant: "Paperfeel Matte · 10.9 Inci · 1 Lembar",
     compatibility: "Khusus iPad 10th Gen 10.9\" (2022, A2696/A2757/A2777)",
   },
@@ -329,10 +329,10 @@ const PRODUCT_SEEDS: ProductSeed[] = [
     brand: "ClearMate",
     category: "antigores-tablet",
     summary:
-      "Pelindung layar matte anti-sidik jari yang menekan pantulan lampu kelas dan nyaman untuk Xiaomi Smart Pen.",
+      "Pelindung layar matte anti-sidik jari yang menekan pantulan lampu ruang dan nyaman untuk Xiaomi Smart Pen.",
     specs: ["Permukaan matte halus", "Anti sidik jari", "Respons sentuh 144Hz aman", "Presisi kamera depan"],
     typicalStudentUse:
-      "Membaca jurnal PDF di ruang kelas terang dan mencatat dengan stylus Xiaomi.",
+      "Membaca dokumen PDF di ruangan terang dan mencatat dengan stylus Xiaomi.",
     variant: "Matte Anti-Glare · 11 Inci · 1 Lembar",
     compatibility: "Kompatibel Xiaomi Pad 6 & Xiaomi Pad 6 Pro 11\"",
   },
@@ -355,10 +355,10 @@ const PRODUCT_SEEDS: ProductSeed[] = [
     brand: "NusaScreen",
     category: "antigores-tablet",
     summary:
-      "Lapisan matte tipis bertekstur kertas untuk mengurangi selip ujung M-Pencil saat menggambar diagram kuliah.",
+      "Lapisan matte tipis bertekstur kertas untuk mengurangi selip ujung M-Pencil saat menggambar dan mencatat.",
     specs: ["Tekstur tulis natural", "Anti silau", "Tahan gores ringan", "Potongan kamera presisi"],
     typicalStudentUse:
-      "Sketsa mind-map, rumus matematika, dan catatan kuliah di Huawei MatePad 11.5.",
+      "Sketsa mind-map, ilustrasi, dan catatan harian di Huawei MatePad 11.5.",
     variant: "Paperlike Matte · 11.5 Inci",
     compatibility: "Khusus Huawei MatePad 11.5\" (2023/2024, bukan versi 11.5\" S)",
   },
@@ -412,7 +412,7 @@ const PRODUCT_SEEDS: ProductSeed[] = [
       "Ear tips silikon elastis profil pendek khusus TWS agar tutup casing menutup rapat tanpa mengganjal.",
     specs: ["Profil pendek khusus TWS", "Silikon anti-slip", "Isi 3 pasang (S/M/L)", "Hitam / Abu"],
     typicalStudentUse:
-      "Menambah kestabilan TWS Soundcore saat jalan kaki ke kampus atau olahraga ringan.",
+      "Menambah kestabilan TWS Soundcore saat berjalan kaki atau olahraga ringan.",
     variant: "Short-Stem TWS · 3 Pasang (S/M/L) · Hitam",
     compatibility: "Kompatibel Soundcore R50i, R50i NC, P20i, Liberty 4 NC",
   },
@@ -425,7 +425,7 @@ const PRODUCT_SEEDS: ProductSeed[] = [
       "Ear tips silikon lembut bentuk oval ergonomis dengan dinding tipis yang mengurangi rasa tekan di liang telinga.",
     specs: ["Nozzle oval Samsung", "Silikon hypoallergenic", "3 pasang (S/M/L)", "Graphite"],
     typicalStudentUse:
-      "Pemakaian Galaxy Buds2 Pro berjam-jam saat belajar di kafe atau perpustakaan.",
+      "Pemakaian Galaxy Buds2 Pro berjam-jam saat bekerja di kafe atau ruang tenang.",
     variant: "Oval Fit · 3 Pasang (S/M/L) · Graphite",
     compatibility: "Kompatibel Galaxy Buds2 Pro, Buds2, Buds Pro, Buds FE",
   },
@@ -438,7 +438,7 @@ const PRODUCT_SEEDS: ProductSeed[] = [
       "Ear tips silikon lembut bergaris penguat dalam untuk IEM kabel dengan nozzle standar 4–5 mm.",
     specs: ["Diameter nozzle 4–5 mm", "Struktur anti-kolaps", "Isi 3 pasang (S/M/L)", "Transparan"],
     typicalStudentUse:
-      "Upgrade kenyamanan dan fitting IEM kabel seperti Moondrop Chu II atau KZ untuk belajar.",
+      "Upgrade kenyamanan dan fitting IEM kabel seperti Moondrop Chu II atau KZ untuk pemakaian harian.",
     variant: "Wide-Bore Soft Silicone · 3 Pasang (S/M/L)",
     compatibility: "Kompatibel Moondrop Chu II, Aria, Tangzu Wan'er, 7Hz Salnotes Zero",
   },
@@ -597,7 +597,7 @@ const RAW_OFFERS: OfferSeedInput[] = [
   // BANTALAN HEADPHONE (6 products × 2 offers = 12 offers)
   // =========================================================================
 
-  // 1. Bantalan Sony WH-1000XM5 — sold by BintangJaya Gadget (4.9 rating, Trust ~15) + SuaraKampus Official
+  // 1. Bantalan Sony WH-1000XM5 — sold by BintangJaya Gadget (4.9 rating, Trust ~15) + SuaraPrima Official
   {
     id: "off-xm5-bintang",
     productSlug: "bantalan-sony-wh1000xm5",
@@ -612,9 +612,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
     checkedAt: "2026-12-12",
   },
   {
-    id: "off-xm5-suarakampus",
+    id: "off-xm5-suaraprima",
     productSlug: "bantalan-sony-wh1000xm5",
-    storeId: "toko-suarakampus-official",
+    storeId: "toko-suaraprima-official",
     marketplace: "tokopedia",
     listedPrice: 155000,
     serviceFee: 2000,
@@ -642,24 +642,24 @@ const RAW_OFFERS: OfferSeedInput[] = [
     checkedAt: "2026-12-12",
   },
   {
-    id: "off-xm4-suarakampus",
+    id: "off-xm4-suaraprima",
     productSlug: "bantalan-sony-wh1000xm4",
-    storeId: "toko-suarakampus-official",
+    storeId: "toko-suaraprima-official",
     marketplace: "tokopedia",
     listedPrice: 149000,
     serviceFee: 2000,
     shipping: [16000, 11000, 30000],
     daysReg: [1, 2],
     freeShipping: { minSpend: 140000, maxSubsidy: 20000, eligibleCouriers: ["reguler", "hemat"] },
-    voucher: { code: "KAMPUS25", title: "Voucher Mahasiswa", discountAmount: 25000, minSpend: 140000 },
+    voucher: { code: "HEMAT25", title: "Voucher Hemat", discountAmount: 25000, minSpend: 140000 },
     checkedAt: "2026-12-12",
   },
 
   // 3. Bantalan Bose QC45
   {
-    id: "off-qc45-pelajar",
+    id: "off-qc45-prima",
     productSlug: "bantalan-bose-qc45",
-    storeId: "toko-elektronik-pelajar",
+    storeId: "toko-elektronik-prima",
     marketplace: "shopee",
     listedPrice: 129000,
     serviceFee: 2500,
@@ -687,14 +687,14 @@ const RAW_OFFERS: OfferSeedInput[] = [
   {
     id: "off-gprox-aksesoris",
     productSlug: "bantalan-logitech-g-pro-x",
-    storeId: "toko-aksesoris-kost",
+    storeId: "toko-aksesoris-harian",
     marketplace: "shopee",
     listedPrice: 98000,
     serviceFee: 2500,
     shipping: [14000, 9000, 26000],
     daysReg: [2, 3],
     freeShipping: { minSpend: 95000, maxSubsidy: 14000, eligibleCouriers: ["reguler", "hemat"] },
-    voucher: { code: "KOST8", title: "Voucher Kost", discountAmount: 8000, minSpend: 95000 },
+    voucher: { code: "HARIAN8", title: "Voucher Harian", discountAmount: 8000, minSpend: 95000 },
     checkedAt: "2026-12-12",
   },
   {
@@ -727,9 +727,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
     checkedAt: "2026-12-11",
   },
   {
-    id: "off-m50x-suarakampus",
+    id: "off-m50x-suaraprima",
     productSlug: "bantalan-ath-m50x",
-    storeId: "toko-suarakampus-official",
+    storeId: "toko-suaraprima-official",
     marketplace: "tokopedia",
     listedPrice: 118000,
     serviceFee: 2000,
@@ -742,9 +742,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
 
   // 6. Bantalan HyperX Cloud II
   {
-    id: "off-hyperx-pelajar",
+    id: "off-hyperx-prima",
     productSlug: "bantalan-hyperx-cloud-ii",
-    storeId: "toko-elektronik-pelajar",
+    storeId: "toko-elektronik-prima",
     marketplace: "shopee",
     listedPrice: 89000,
     serviceFee: 2000,
@@ -789,7 +789,7 @@ const RAW_OFFERS: OfferSeedInput[] = [
   {
     id: "off-ipad10-layarmhs",
     productSlug: "antigores-ipad-10",
-    storeId: "toko-layar-mahasiswa",
+    storeId: "toko-layar-prima",
     marketplace: "tokopedia",
     listedPrice: 105000,
     serviceFee: 2000,
@@ -804,7 +804,7 @@ const RAW_OFFERS: OfferSeedInput[] = [
   {
     id: "off-taba9-aksesoris",
     productSlug: "antigores-galaxy-tab-a9",
-    storeId: "toko-aksesoris-kost",
+    storeId: "toko-aksesoris-harian",
     marketplace: "shopee",
     listedPrice: 68000,
     serviceFee: 2000,
@@ -831,9 +831,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
 
   // 9. Antigores Xiaomi Pad 6
   {
-    id: "off-mipad6-pelajar",
+    id: "off-mipad6-prima",
     productSlug: "antigores-xiaomi-pad-6",
-    storeId: "toko-elektronik-pelajar",
+    storeId: "toko-elektronik-prima",
     marketplace: "shopee",
     listedPrice: 79000,
     serviceFee: 2000,
@@ -846,7 +846,7 @@ const RAW_OFFERS: OfferSeedInput[] = [
   {
     id: "off-mipad6-layarmhs",
     productSlug: "antigores-xiaomi-pad-6",
-    storeId: "toko-layar-mahasiswa",
+    storeId: "toko-layar-prima",
     marketplace: "tokopedia",
     listedPrice: 84000,
     serviceFee: 2000,
@@ -874,7 +874,7 @@ const RAW_OFFERS: OfferSeedInput[] = [
   {
     id: "off-ipadair-layarmhs",
     productSlug: "antigores-ipad-air-m2",
-    storeId: "toko-layar-mahasiswa",
+    storeId: "toko-layar-prima",
     marketplace: "tokopedia",
     listedPrice: 135000,
     serviceFee: 2000,
@@ -948,9 +948,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
 
   // 13. Silikon Sony WF-1000XM4 / XM5
   {
-    id: "off-wfxm4-pelajar",
+    id: "off-wfxm4-prima",
     productSlug: "silikon-sony-wf1000xm4",
-    storeId: "toko-elektronik-pelajar",
+    storeId: "toko-elektronik-prima",
     marketplace: "shopee",
     listedPrice: 55000,
     serviceFee: 2000,
@@ -961,9 +961,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
     checkedAt: "2026-12-12",
   },
   {
-    id: "off-wfxm4-suarakampus",
+    id: "off-wfxm4-suaraprima",
     productSlug: "silikon-sony-wf1000xm4",
-    storeId: "toko-suarakampus-official",
+    storeId: "toko-suaraprima-official",
     marketplace: "tokopedia",
     listedPrice: 58000,
     serviceFee: 1500,
@@ -989,9 +989,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
     checkedAt: "2026-12-12",
   },
   {
-    id: "off-airpods2-suarakampus",
+    id: "off-airpods2-suaraprima",
     productSlug: "silikon-airpods-pro-2",
-    storeId: "toko-suarakampus-official",
+    storeId: "toko-suaraprima-official",
     marketplace: "tokopedia",
     listedPrice: 65000,
     serviceFee: 1500,
@@ -1006,7 +1006,7 @@ const RAW_OFFERS: OfferSeedInput[] = [
   {
     id: "off-r50itip-aksesoris",
     productSlug: "silikon-soundcore-r50i",
-    storeId: "toko-aksesoris-kost",
+    storeId: "toko-aksesoris-harian",
     marketplace: "shopee",
     listedPrice: 39000,
     serviceFee: 1500,
@@ -1060,9 +1060,9 @@ const RAW_OFFERS: OfferSeedInput[] = [
 
   // 17. Silikon Moondrop Chu II
   {
-    id: "off-chuii-pelajar",
+    id: "off-chuii-prima",
     productSlug: "silikon-moondrop-chu-ii",
-    storeId: "toko-elektronik-pelajar",
+    storeId: "toko-elektronik-prima",
     marketplace: "shopee",
     listedPrice: 74000,
     serviceFee: 2000,
@@ -1153,7 +1153,7 @@ export const FEATURED_SONY_XM5_CASE: {
       offer: createOffer({
         id: "feat-xm5-shopee-mall",
         productSlug: "sony-wh-1000xm5-featured",
-        storeId: "toko-elektronik-pelajar",
+        storeId: "toko-elektronik-prima",
         marketplace: "shopee",
         listedPrice: 4199000,
         serviceFee: 0,
@@ -1175,7 +1175,7 @@ export const FEATURED_SONY_XM5_CASE: {
       offer: createOffer({
         id: "feat-xm5-tokopedia-official",
         productSlug: "sony-wh-1000xm5-featured",
-        storeId: "toko-suarakampus-official",
+        storeId: "toko-suaraprima-official",
         marketplace: "tokopedia",
         listedPrice: 4375000,
         serviceFee: 0,
@@ -1197,7 +1197,7 @@ export const FEATURED_SONY_XM5_CASE: {
       offer: createOffer({
         id: "feat-xm5-amazon-global",
         productSlug: "sony-wh-1000xm5-featured",
-        storeId: "toko-suarakampus-official",
+        storeId: "toko-suaraprima-official",
         marketplace: "global",
         listedPrice: 3699000,
         serviceFee: 0,
@@ -1217,15 +1217,15 @@ export const FEATURED_SONY_XM5_CASE: {
 // 5. REVIEWS (40–72 deterministic reviews/store with realistic complaint themes)
 // ---------------------------------------------------------------------------
 const ORGANIC_REVIEWS_POOL: Array<{ rating: 5 | 4 | 3 | 2 | 1; text: string }> = [
-  { rating: 5, text: "Bantalan ear pad pas diklip di WH-1000XM5, busanya empuk dan isolasi suara tetap rapat saat dipakai di perpustakaan." },
+  { rating: 5, text: "Bantalan ear pad pas diklip di WH-1000XM5, busanya empuk dan isolasi suara tetap rapat saat bekerja di ruangan ramai." },
   { rating: 5, text: "Antigores paperfeel iPad 10 mudah dipasang, tekstur nulis pakai stylus terasa pas tidak terlalu kasar." },
-  { rating: 5, text: "Silikon ear tips muat rapi di charging case WF-1000XM4, ukuran M paling nyaman untuk kuliah seharian." },
+  { rating: 5, text: "Silikon ear tips muat rapi di charging case WF-1000XM4, ukuran M paling nyaman dipakai seharian." },
   { rating: 5, text: "Pengiriman ke Bandung dua hari kerja, kemasan dilapisi dus tambahan dan bubble wrap tebal." },
-  { rating: 5, text: "Kulit protein lembut dan jahitan rapi, nyaman dipakai 4 jam mengerjakan revisi skripsi." },
+  { rating: 5, text: "Kulit protein lembut dan jahitan rapi, nyaman dipakai 4 jam bekerja di depan layar." },
   { rating: 5, text: "Tempered glass Tab A9+ bening dan pas presisi kamera depan, sidik jari mudah dilap." },
   { rating: 5, text: "Seller membantu memastikan ukuran nozzle 4.5 mm sebelum checkout, barang sampai sesuai pesanan." },
   { rating: 4, text: "Kualitas bantalan sangat baik, hanya pengiriman sedikit lama satu hari karena kurir padat." },
-  { rating: 4, text: "Antigores matte mengurangi silau lampu kelas, kemasan dus luar sedikit penyok tapi isi aman." },
+  { rating: 4, text: "Antigores matte mengurangi silau lampu ruang, kemasan dus luar sedikit penyok tapi isi aman." },
   { rating: 4, text: "Silikon lembut di telinga, admin agak slow respon saat tanya stok ukuran S sore hari." },
   { rating: 3, text: "Kualitas barang oke tapi pengiriman lambat dan dus penyok di sudut karena bubble wrap tipis." },
   { rating: 3, text: "Ukuran pas namun klaim retur tukar ukuran butuh chat lama ke admin penjual." },
@@ -1366,7 +1366,7 @@ function generateReviewsForStore(store: StoreRecord): ReviewRecord[] {
       // Slightly vary wording so organic reviews stay naturally distinct
       const suffixes = [
         " Dipakai harian aman.",
-        " Sesuai untuk kebutuhan kampus.",
+        " Sesuai untuk kebutuhan harian.",
         " Pemasangan mudah dan rapi.",
         " Cukup puas dengan kualitas bahannya.",
         " Worth it untuk harga segini.",
@@ -1413,14 +1413,14 @@ function generateSocialPostsForStore(store: StoreRecord): SocialPostRecord[] {
 
   const positiveExcerpts = [
     `Baru ganti bantalan headphone dari ${store.name}, klipnya presisi dan pengirimannya rapi.`,
-    `Antigores tablet dari ${store.name} gampang dipasang sendiri di kos, nggak ada gelembung.`,
-    `Rekomendasi anak kampus buat beli ear tips cadangan, di ${store.name} stoknya lengkap.`,
+    `Antigores tablet dari ${store.name} gampang dipasang sendiri di rumah, nggak ada gelembung.`,
+    `Rekomendasi buat beli ear tips cadangan, di ${store.name} stoknya lengkap.`,
     `Pelayanan chat ${store.name} cepat bantu cek kecocokan model headphone sebelum beli.`,
   ];
   const neutralExcerpts = [
     `Ada yang pernah beli bantalan XM4 di ${store.name}? Lagi bandingin total ongkirnya.`,
     `Harga etalase di ${store.name} standar, lumayan kalau pas dapat subsidi ongkir.`,
-    `Barusan checkout antigores tablet dari ${store.name}, semoga sampai sebelum ujian.`,
+    `Barusan checkout antigores tablet dari ${store.name}, semoga sampai sebelum akhir pekan.`,
   ];
   const negativeExcerpts = [
     `Hati-hati beli di ${store.name}, rating 4,9 tapi bantalan yang datang tipis dan beda dari foto.`,
@@ -1455,7 +1455,7 @@ function generateSocialPostsForStore(store: StoreRecord): SocialPostRecord[] {
       id: `${store.id}-soc-${i}`,
       storeId: store.id,
       platform: PLATFORMS[i % PLATFORMS.length],
-      handle: `@mhs_${store.id.slice(5, 11)}${i + 1}`,
+      handle: `@beli_${store.id.slice(5, 11)}${i + 1}`,
       excerpt,
       polarity,
       postedAt: new Date(anchorMs - (i * 38 + 6) * 3600 * 1000).toISOString(),
@@ -1469,4 +1469,39 @@ function generateSocialPostsForStore(store: StoreRecord): SocialPostRecord[] {
 export const SOCIAL_POSTS_BY_STORE: Record<string, SocialPostRecord[]> =
   Object.fromEntries(
     STORES.map((store) => [store.id, generateSocialPostsForStore(store)])
+  );
+
+// ---------------------------------------------------------------------------
+// 7. GLOBAL OFFERS (Amazon Global with import levy — Plus marketplace tier)
+// ---------------------------------------------------------------------------
+export const GLOBAL_OFFERS_BY_SLUG: Record<string, OfferRecord> =
+  Object.fromEntries(
+    PRODUCTS.map((product) => {
+      const domestic = OFFERS.filter((o) => o.productSlug === product.slug);
+      const minDomesticListed = Math.min(...domestic.map((o) => o.listedPrice));
+      // Global listed price looks ~12-18% cheaper on shelf, but international shipping + import levy push total higher
+      const listedPrice =
+        Math.max(25000, Math.round((minDomesticListed * 0.84) / 1000) * 1000);
+      const importFee = Math.max(
+        18000,
+        Math.round((listedPrice * 0.18) / 1000) * 1000
+      );
+      const shipReg = 148000;
+      const offer = createOffer({
+        id: `off-${product.slug}-amazon-global`,
+        productSlug: product.slug,
+        storeId: "toko-suaraprima-official",
+        marketplace: "global",
+        listedPrice,
+        serviceFee: 0,
+        importFee,
+        shipping: [shipReg, 128000, 245000],
+        daysReg: [7, 14],
+        freeShipping: null,
+        voucher: null,
+        checkedAt: "2026-12-12",
+        storeLabelOverride: "Amazon Global",
+      });
+      return [product.slug, offer];
+    })
   );

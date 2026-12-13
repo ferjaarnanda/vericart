@@ -13,9 +13,11 @@ import {
   type SearchProductResult,
 } from "@/lib/engine";
 import type { SearchResponse, SortOption } from "@/lib/providers";
+import { usePlan } from "@/lib/store/usePlanStore";
 import { SearchBoxWithAutocomplete } from "@/components/ui/SearchBoxWithAutocomplete";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
 import { FavoriteButton } from "@/components/ui/FavoriteButton";
+import { LockedFeature } from "@/components/ui/LockedFeature";
 
 const CATEGORIES: Array<{ id: CategoryId | "all"; label: string }> = [
   { id: "all", label: "Semua Kategori" },
@@ -30,6 +32,8 @@ const SORT_OPTIONS: Array<{ id: SortOption; label: string }> = [
   { id: "listed_asc", label: "Etalase terendah" },
 ];
 
+const DOMESTIC_MARKETPLACES: Marketplace[] = ["shopee", "tokopedia"];
+
 interface SearchClientProps {
   initialData: SearchResponse;
 }
@@ -39,6 +43,8 @@ export function SearchClient({ initialData }: SearchClientProps) {
   const searchParams = useSearchParams();
   const priceSliderId = useId();
   const statusRegionId = useId();
+  const { can } = usePlan();
+  const canGlobal = can("global_marketplace");
 
   const initialQ = searchParams.get("q") ?? "";
   const initialCatParam = searchParams.get("category") ?? "all";
@@ -66,6 +72,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
   const [freeShippingOnly, setFreeShippingOnly] = useState(false);
   const [sort, setSort] = useState<SortOption>(initialSort);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [minMarketplaceNote, setMinMarketplaceNote] = useState(false);
 
   const [results, setResults] = useState<SearchProductResult[]>(
     initialData.results
@@ -76,14 +83,23 @@ export function SearchClient({ initialData }: SearchClientProps) {
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [resetCount, setResetCount] = useState(0);
-  const [simulateErrorFlag, setSimulateErrorFlag] = useState(initialSimulateError);
+  const [simulateErrorFlag, setSimulateErrorFlag] =
+    useState(initialSimulateError);
+
+  // Strip "global" automatically if user reverts to Gratis
+  const effectiveMarketplaces = useMemo<Marketplace[]>(() => {
+    const filtered = canGlobal
+      ? marketplaces
+      : marketplaces.filter((m) => m !== "global");
+    return filtered.length > 0 ? filtered : ["shopee", "tokopedia"];
+  }, [canGlobal, marketplaces]);
 
   const requestKey = useMemo(
     () =>
       JSON.stringify({
         q: query.trim(),
         category,
-        marketplaces,
+        marketplaces: effectiveMarketplaces,
         maxPrice,
         minTrustOnly,
         freeShippingOnly,
@@ -94,7 +110,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
     [
       query,
       category,
-      marketplaces,
+      effectiveMarketplaces,
       maxPrice,
       minTrustOnly,
       freeShippingOnly,
@@ -125,8 +141,12 @@ export function SearchClient({ initialData }: SearchClientProps) {
         const params = new URLSearchParams();
         if (query.trim()) params.set("q", query.trim());
         if (category !== "all") params.set("category", category);
-        if (marketplaces.length > 0 && marketplaces.length < 2) {
-          params.set("marketplace", marketplaces.join(","));
+        const isDefaultDomestic =
+          effectiveMarketplaces.length === 2 &&
+          effectiveMarketplaces.includes("shopee") &&
+          effectiveMarketplaces.includes("tokopedia");
+        if (!isDefaultDomestic) {
+          params.set("marketplace", effectiveMarketplaces.join(","));
         }
         if (maxPrice < maxCatalogPrice) {
           params.set("maxPrice", String(maxPrice));
@@ -169,7 +189,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
     settledKey,
     query,
     category,
-    marketplaces,
+    effectiveMarketplaces,
     maxPrice,
     maxCatalogPrice,
     minTrustOnly,
@@ -192,12 +212,19 @@ export function SearchClient({ initialData }: SearchClientProps) {
   };
 
   const toggleMarketplace = (mp: Marketplace) => {
+    if (mp === "global" && !canGlobal) return;
     setMarketplaces((prev) => {
-      if (prev.includes(mp)) {
-        if (prev.length === 1) return prev;
-        return prev.filter((item) => item !== mp);
+      const current = canGlobal ? prev : prev.filter((m) => m !== "global");
+      if (current.includes(mp)) {
+        if (current.length <= 1) {
+          setMinMarketplaceNote(true);
+          return current;
+        }
+        setMinMarketplaceNote(false);
+        return current.filter((item) => item !== mp);
       }
-      return [...prev, mp];
+      setMinMarketplaceNote(false);
+      return [...current, mp];
     });
   };
 
@@ -205,6 +232,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
     setQuery("");
     setCategory("all");
     setMarketplaces(["shopee", "tokopedia"]);
+    setMinMarketplaceNote(false);
     setMaxPrice(maxCatalogPrice);
     setMinTrustOnly(false);
     setFreeShippingOnly(false);
@@ -216,7 +244,10 @@ export function SearchClient({ initialData }: SearchClientProps) {
 
   const activeFilterCount =
     (category !== "all" ? 1 : 0) +
-    (marketplaces.length === 1 ? 1 : 0) +
+    (effectiveMarketplaces.length !== 2 ||
+    effectiveMarketplaces.includes("global")
+      ? 1
+      : 0) +
     (maxPrice < maxCatalogPrice ? 1 : 0) +
     (minTrustOnly ? 1 : 0) +
     (freeShippingOnly ? 1 : 0);
@@ -231,8 +262,8 @@ export function SearchClient({ initialData }: SearchClientProps) {
               Cari & bandingkan harga total
             </h1>
             <p className="max-w-[54ch] text-[15px] font-normal leading-[1.6] text-white/80">
-              Total mencakup harga etalase, ongkir Reguler, biaya layanan, dan syarat voucher di
-              Shopee maupun Tokopedia.
+              Total mencakup harga etalase, ongkir Reguler, biaya layanan, dan
+              syarat voucher di Shopee, Tokopedia, maupun toko global.
             </p>
           </div>
           <p
@@ -240,7 +271,9 @@ export function SearchClient({ initialData }: SearchClientProps) {
             aria-live="polite"
             className="font-num text-[14px] font-medium text-white/85 shrink-0"
           >
-            {loading ? "Menghitung penawaran..." : `${results.length} produk ditemukan`}
+            {loading
+              ? "Menghitung penawaran..."
+              : `${results.length} produk ditemukan`}
           </p>
         </div>
 
@@ -273,10 +306,10 @@ export function SearchClient({ initialData }: SearchClientProps) {
                   setCategory(cat.id);
                   syncUrl(query, cat.id, sort);
                 }}
-                className={`vc-control-lift min-h-[40px] rounded-full border-[1.5px] border-vc-ink px-4 text-[13px] font-medium cursor-pointer ${
+                className={`vc-control-lift min-h-[40px] rounded-full px-4 text-[13px] font-medium cursor-pointer ${
                   active
-                    ? "bg-vc-blue text-vc-white"
-                    : "bg-vc-white/80 text-vc-ink hover:bg-vc-white"
+                    ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                    : "vc-control-outline bg-vc-white/80 text-vc-ink hover:bg-vc-white"
                 }`}
               >
                 {cat.label}
@@ -315,7 +348,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
           )}
         </div>
 
-        {/* Filter Sidebar Panel (NO nested bordered boxes; hairline-divided rows) */}
+        {/* Filter Sidebar Panel */}
         <aside
           aria-label="Filter pencarian"
           className={`lg:col-span-3 min-w-0 ${
@@ -336,29 +369,98 @@ export function SearchClient({ initialData }: SearchClientProps) {
               )}
             </div>
 
-            <fieldset className="space-y-2">
+            {/* Marketplace Capsule Checkbox Toggles (at least 1 selected) */}
+            <fieldset className="space-y-2.5">
               <legend className="text-[13px] font-medium text-vc-gray-dark pb-1">
                 Marketplace
               </legend>
-              <div className="divide-y divide-vc-hairline border-y border-vc-hairline">
-                {(["shopee", "tokopedia"] as Marketplace[]).map((mp) => {
-                  const checked = marketplaces.includes(mp);
+              <div className="space-y-2">
+                {DOMESTIC_MARKETPLACES.map((mp) => {
+                  const checked = effectiveMarketplaces.includes(mp);
+                  const isLastSelected =
+                    checked && effectiveMarketplaces.length === 1;
                   return (
                     <label
                       key={mp}
-                      className="flex min-h-[44px] items-center gap-3 py-2 text-[14px] font-normal text-vc-ink cursor-pointer"
+                      className={`vc-control-lift flex min-h-[44px] items-center justify-between gap-3 rounded-full px-3.5 py-2 text-[14px] font-medium cursor-pointer ${
+                        checked
+                          ? "vc-control-outline bg-vc-blue-soft/45 text-vc-ink"
+                          : "vc-control-outline bg-vc-white/75 text-vc-gray-dark hover:bg-vc-white"
+                      }`}
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleMarketplace(mp)}
-                        className="vc-check"
-                      />
-                      <span>{MARKETPLACE_LABELS[mp]}</span>
+                      <span className="inline-flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleMarketplace(mp)}
+                          aria-describedby={
+                            isLastSelected ? "min-mp-hint" : undefined
+                          }
+                          className="vc-check"
+                        />
+                        <span>{MARKETPLACE_LABELS[mp]}</span>
+                      </span>
+                      {checked && (
+                        <span className="text-[11px] font-medium text-vc-blue">
+                          Aktif
+                        </span>
+                      )}
                     </label>
                   );
                 })}
+
+                {/* Third marketplace option: Global (unlocked on Plus, locked pattern on Gratis) */}
+                {canGlobal ? (
+                  <label
+                    className={`vc-control-lift flex min-h-[44px] items-center justify-between gap-3 rounded-full px-3.5 py-2 text-[14px] font-medium cursor-pointer ${
+                      effectiveMarketplaces.includes("global")
+                        ? "vc-control-outline bg-vc-blue-soft/45 text-vc-ink"
+                        : "vc-control-outline bg-vc-white/75 text-vc-gray-dark hover:bg-vc-white"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={effectiveMarketplaces.includes("global")}
+                        onChange={() => toggleMarketplace("global")}
+                        className="vc-check"
+                      />
+                      <span>Global</span>
+                    </span>
+                    {effectiveMarketplaces.includes("global") && (
+                      <span className="text-[11px] font-medium text-vc-blue">
+                        Aktif
+                      </span>
+                    )}
+                  </label>
+                ) : (
+                  <LockedFeature
+                    locked
+                    compact
+                    className="rounded-[18px] py-1"
+                  >
+                    <div className="vc-control-outline flex min-h-[54px] items-center justify-between gap-3 rounded-full bg-vc-white/75 px-3.5 py-2 text-[14px] font-medium text-vc-ink">
+                      <span className="inline-flex items-center gap-2.5">
+                        <span className="inline-block h-4 w-4 rounded-[5px] border border-vc-control-border bg-vc-white" />
+                        <span>Global (Amazon)</span>
+                      </span>
+                      <span className="text-[11px] text-vc-gray-dark">
+                        Plus
+                      </span>
+                    </div>
+                  </LockedFeature>
+                )}
               </div>
+
+              {minMarketplaceNote && (
+                <p
+                  id="min-mp-hint"
+                  role="status"
+                  className="text-[12px] font-normal text-vc-gray-dark"
+                >
+                  Minimal 1 marketplace harus tetap dipilih.
+                </p>
+              )}
             </fieldset>
 
             <div className="space-y-3 border-t border-vc-hairline pt-6">
@@ -393,7 +495,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
               <legend className="text-[13px] font-medium text-vc-gray-dark">
                 Preferensi
               </legend>
-              <label className="flex items-start gap-3 text-[14px] text-vc-ink cursor-pointer">
+              <label className="flex min-h-[44px] items-start gap-3 text-[14px] text-vc-ink cursor-pointer">
                 <input
                   type="checkbox"
                   checked={minTrustOnly}
@@ -401,14 +503,16 @@ export function SearchClient({ initialData }: SearchClientProps) {
                   className="vc-check mt-0.5 shrink-0"
                 />
                 <span>
-                  <span className="font-medium block">Hanya Trust Score ≥ 70</span>
+                  <span className="font-medium block">
+                    Hanya Trust Score ≥ 70
+                  </span>
                   <span className="text-[13px] font-normal text-vc-gray-dark">
                     Saring toko berisiko dan pola ulasan mencurigakan.
                   </span>
                 </span>
               </label>
 
-              <label className="flex items-start gap-3 text-[14px] text-vc-ink cursor-pointer">
+              <label className="flex min-h-[44px] items-start gap-3 text-[14px] text-vc-ink cursor-pointer">
                 <input
                   type="checkbox"
                   checked={freeShippingOnly}
@@ -416,7 +520,9 @@ export function SearchClient({ initialData }: SearchClientProps) {
                   className="vc-check mt-0.5 shrink-0"
                 />
                 <span>
-                  <span className="font-medium block">Subsidi gratis ongkir</span>
+                  <span className="font-medium block">
+                    Subsidi gratis ongkir
+                  </span>
                   <span className="text-[13px] font-normal text-vc-gray-dark">
                     Hanya penawaran yang memenuhi syarat gratis ongkir.
                   </span>
@@ -426,7 +532,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
           </div>
         </aside>
 
-        {/* Results Column: ONE Dense Glass Panel containing Compact Hairline-Divided Rows */}
+        {/* Results Column */}
         <section
           aria-label="Daftar hasil produk"
           className="lg:col-span-9 min-w-0 space-y-4"
@@ -439,7 +545,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
             <div
               role="group"
               aria-label="Urutan hasil"
-              className="grid w-full grid-cols-3 rounded-full border-[1.5px] border-vc-ink bg-vc-white/80 p-1 backdrop-blur-md sm:inline-flex sm:w-auto"
+              className="vc-control-outline grid w-full grid-cols-3 rounded-full bg-vc-white/80 p-1 backdrop-blur-md sm:inline-flex sm:w-auto"
             >
               {SORT_OPTIONS.map((option) => {
                 const active = sort === option.id;
@@ -454,8 +560,8 @@ export function SearchClient({ initialData }: SearchClientProps) {
                     }}
                     className={`flex min-h-[38px] items-center justify-center rounded-full px-3 py-1.5 text-center text-[12px] leading-tight font-medium transition-colors cursor-pointer sm:px-4 sm:text-[13px] sm:whitespace-nowrap ${
                       active
-                        ? "bg-vc-blue text-vc-white"
-                        : "text-vc-ink hover:bg-vc-white/70"
+                        ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                        : "border border-transparent text-vc-ink hover:bg-vc-white/70"
                     }`}
                   >
                     {option.label}
@@ -475,7 +581,9 @@ export function SearchClient({ initialData }: SearchClientProps) {
                 <h2 className="text-[16px] font-bold text-vc-ink">
                   Gagal memuat penawaran
                 </h2>
-                <p className="text-[14px] font-normal text-vc-gray-dark">{error}</p>
+                <p className="text-[14px] font-normal text-vc-gray-dark">
+                  {error}
+                </p>
               </div>
               <button
                 type="button"
@@ -523,8 +631,8 @@ export function SearchClient({ initialData }: SearchClientProps) {
                 Tidak ada produk yang cocok dengan filter kamu
               </h2>
               <p className="text-[15px] font-normal text-vc-gray-dark max-w-md mx-auto">
-                Longgarkan batas total harga, ubah kata kunci, atau hitung langsung dua penawaran
-                pilihanmu lewat Bandingkan Sendiri.
+                Longgarkan batas total harga, ubah kata kunci, atau hitung
+                langsung dua penawaran pilihanmu lewat Bandingkan Sendiri.
               </p>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -558,7 +666,6 @@ export function SearchClient({ initialData }: SearchClientProps) {
 
                   const isLowestHighlighted = idx === 0 && sort === "total_asc";
 
-                  // Max 2 chips total: Trust badge + at most 1 neutral informative chip
                   const secondChip =
                     displayOffer.store.trustBand === "berisiko"
                       ? "Waspada ulasan"
@@ -568,7 +675,8 @@ export function SearchClient({ initialData }: SearchClientProps) {
                         : null;
 
                   const displayOfferHasHigherTotal =
-                    displayOffer.cost.listedPrice < displayOffer.cost.totalPrice;
+                    displayOffer.cost.listedPrice <
+                    displayOffer.cost.totalPrice;
                   const competingTrapOffer =
                     !displayOfferHasHigherTotal &&
                     item.cheapestListedOffer.cost.listedPrice <
@@ -579,7 +687,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
                   return (
                     <li
                       key={item.product.slug}
-                      className="p-5 sm:p-6 transition-colors hover:bg-vc-white/50"
+                      className="vc-row-interactive p-5 sm:p-6 hover:bg-vc-white/60"
                     >
                       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                         {/* Left Info Block */}
@@ -594,19 +702,26 @@ export function SearchClient({ initialData }: SearchClientProps) {
                               </Link>
                             </h2>
                             <p className="text-[13px] font-normal text-vc-gray-dark">
-                              {item.product.categoryLabel} · {item.product.variant} ·{" "}
-                              {item.offerCount} toko
+                              {item.product.categoryLabel} ·{" "}
+                              {item.product.variant} · {item.offerCount} toko
                             </p>
                           </div>
 
                           <p className="text-[14px] font-normal text-vc-gray-dark">
-                            <Link
-                              href={`/toko/${displayOffer.store.id}`}
-                              className="font-medium text-vc-ink hover:text-vc-blue"
-                            >
-                              {displayOffer.store.name}
-                            </Link>{" "}
-                            · {MARKETPLACE_LABELS[displayOffer.offer.marketplace]} · Rating{" "}
+                            {displayOffer.offer.marketplace === "global" ? (
+                              <span className="font-medium text-vc-ink">
+                                {displayOffer.store.name}
+                              </span>
+                            ) : (
+                              <Link
+                                href={`/toko/${displayOffer.store.id}`}
+                                className="font-medium text-vc-ink hover:text-vc-blue"
+                              >
+                                {displayOffer.store.name}
+                              </Link>
+                            )}{" "}
+                            · {MARKETPLACE_LABELS[displayOffer.offer.marketplace]}{" "}
+                            · Rating{" "}
                             <span className="font-num">
                               {formatRatingId(displayOffer.store.averageRating)}
                             </span>{" "}
@@ -620,7 +735,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
                               bandLabel={displayOffer.store.trustBandLabel}
                             />
                             {secondChip && (
-                              <span className="rounded-full border-[1.5px] border-vc-ink bg-vc-white/70 px-2.5 py-0.5 text-[12px] font-medium text-vc-ink">
+                              <span className="vc-control-outline rounded-full bg-vc-white/75 px-2.5 py-0.5 text-[12px] font-medium text-vc-ink">
                                 {secondChip}
                               </span>
                             )}
@@ -628,14 +743,18 @@ export function SearchClient({ initialData }: SearchClientProps) {
 
                           {displayOfferHasHigherTotal && (
                             <p className="font-num text-[13px] font-normal text-vc-gray-dark">
-                              Etalase {formatRupiah(displayOffer.cost.listedPrice)}, bayar{" "}
-                              {formatRupiah(displayOffer.cost.totalPrice)}
+                              Etalase{" "}
+                              {formatRupiah(displayOffer.cost.listedPrice)},
+                              bayar {formatRupiah(displayOffer.cost.totalPrice)}
                             </p>
                           )}
                           {competingTrapOffer && (
                             <p className="font-num text-[13px] font-normal text-vc-gray-dark">
                               Etalase termurah{" "}
-                              {formatRupiah(competingTrapOffer.cost.listedPrice)}, bayar{" "}
+                              {formatRupiah(
+                                competingTrapOffer.cost.listedPrice
+                              )}
+                              , bayar{" "}
                               {formatRupiah(competingTrapOffer.cost.totalPrice)}
                             </p>
                           )}
@@ -646,15 +765,21 @@ export function SearchClient({ initialData }: SearchClientProps) {
                           <div className="min-w-0 sm:text-right">
                             <p
                               className={`font-num text-[24px] sm:text-[28px] font-bold leading-none ${
-                                isLowestHighlighted ? "text-vc-blue" : "text-vc-ink"
+                                isLowestHighlighted
+                                  ? "text-vc-blue"
+                                  : "text-vc-ink"
                               }`}
                             >
                               {formatRupiah(displayOffer.cost.totalPrice)}
                             </p>
                             <p className="font-num mt-1 text-[13px] sm:text-[14px] font-normal text-vc-gray-dark">
                               {displayOffer.cost.isProvisional
-                                ? `Total sementara · etalase ${formatRupiah(displayOffer.cost.listedPrice)}`
-                                : `etalase ${formatRupiah(displayOffer.cost.listedPrice)}`}
+                                ? `Total sementara · etalase ${formatRupiah(
+                                    displayOffer.cost.listedPrice
+                                  )}`
+                                : `etalase ${formatRupiah(
+                                    displayOffer.cost.listedPrice
+                                  )}`}
                             </p>
                           </div>
 

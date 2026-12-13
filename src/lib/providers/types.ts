@@ -44,6 +44,7 @@ export interface ProductDetailResponse {
   product: ProductRecord;
   courier: CourierType;
   offers: ComputedOffer[];
+  globalOffer: ComputedOffer | null;
   cheapestTotalOfferId: string;
   cheapestListedOfferId: string;
   mostTrustedOfferId: string;

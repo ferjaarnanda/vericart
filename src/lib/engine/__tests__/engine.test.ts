@@ -34,8 +34,8 @@ describe("computeTotalCost", () => {
       eligibleCouriers: ["reguler", "hemat"],
     },
     voucher: {
-      code: "KAMPUS25",
-      title: "Voucher Mahasiswa",
+      code: "HEMAT25",
+      title: "Voucher Hemat",
       discountAmount: 25000,
       minSpend: 300000,
     },
@@ -117,14 +117,14 @@ describe("reviewPatternAnalysis", () => {
     const texts = [
       "Kabel USB-C lentur dan daya 65W terbaca normal di ThinkPad saya.",
       "Pengiriman ke Surabaya dua hari kerja, dus luar dilapisi kardus tebal.",
-      "Tombol keyboard empuk dan tidak berisik dipakai malam hari di kamar kost.",
+      "Tombol keyboard empuk dan tidak berisik dipakai malam hari di kamar.",
       "Layar IPS warna merata tanpa dead pixel, kabel HDMI sudah termasuk paket.",
-      "Suara mikrofon jelas saat presentasi Zoom kelompok kuliah.",
-      "Baterai tahan tiga hari pemakaian kampus, hanya agak lama respon chat sore.",
+      "Suara mikrofon jelas saat presentasi rapat daring.",
+      "Baterai tahan tiga hari pemakaian kerja, hanya agak lama respon chat sore.",
       "Segel distributor resmi utuh dan nomor seri bisa dicek di situs pabrikan.",
       "Ukuran pas masuk pouch laptop, suhu charger tetap hangat wajar.",
-      "Mouse senyap benar-benar mengurangi suara klik di perpustakaan.",
-      "Transfer file video skripsi 12GB selesai kurang dari setengah menit.",
+      "Mouse senyap benar-benar mengurangi suara klik di ruang kerja.",
+      "Transfer file video proyek 12GB selesai kurang dari setengah menit.",
     ];
     const organic: ReviewRecord[] = texts.map((text, idx) => ({
       id: `ok-${idx}`,

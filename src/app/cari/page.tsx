@@ -6,7 +6,7 @@ import { SearchClient } from "@/components/pages/SearchClient";
 export const metadata: Metadata = {
   title: "Cari & Bandingkan Harga Total",
   description:
-    "Cari aksesori gadget, audio, monitor, dan periferal laptop mahasiswa lalu bandingkan total bayar Shopee vs Tokopedia beserta Trust Score toko.",
+    "Cari bantalan headphone, antigores tablet, dan silikon earphone lalu bandingkan total bayar Shopee, Tokopedia, dan toko global beserta Trust Score toko.",
 };
 
 export default async function CariPage() {

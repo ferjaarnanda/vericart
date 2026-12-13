@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
-:root {
-  /* Disciplined Revision 3 palette: blue, soft-blue, ink, grays, white ONLY */
+:root,
+html[data-outline="float"] {
+  /* Palette: blue, dark-blue, soft-blue, ink, grays, white ONLY */
   --vc-blue: #1153ed;
+  --vc-blue-dark: #03369d;
   --vc-blue-hover: #0d44c7;
   --vc-blue-soft: #c9d9ff;
   --vc-white: #ffffff;
@@ -10,14 +12,55 @@
   --vc-gray: #767a8c;
   --vc-gray-dark: #4b5666;
   --vc-ink: #131415;
-  --vc-hairline: rgba(19, 20, 21, 0.18);
 
-  /* Very subtle shadow reserved for the floating navbar only */
+  /* Preset: float (DEFAULT) */
+  --vc-panel-border: rgba(19, 20, 21, 0.22);
+  --vc-control-border: rgba(19, 20, 21, 0.55);
+  --vc-control-border-hover: rgba(19, 20, 21, 0.9);
+  --vc-hairline: rgba(19, 20, 21, 0.12);
+  --vc-panel-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 18px 40px -16px rgba(3, 30, 90, 0.45),
+    0 2px 6px rgba(3, 30, 90, 0.12);
+  --vc-panel-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 24px 48px -14px rgba(3, 30, 90, 0.54),
+    0 4px 12px rgba(3, 30, 90, 0.16);
+  --vc-shadow-nav:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 14px 32px -12px rgba(3, 30, 90, 0.36),
+    0 2px 6px rgba(3, 30, 90, 0.12);
+  --vc-hover-panel-lift: -2px;
+
+  /* Reusable checkmark SVG mask for custom checkboxes */
+  --vc-icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+}
+
+html[data-outline="fade"] {
+  --vc-panel-border: rgba(19, 20, 21, 0.22);
+  --vc-control-border: rgba(19, 20, 21, 0.55);
+  --vc-control-border-hover: rgba(19, 20, 21, 0.9);
+  --vc-hairline: rgba(19, 20, 21, 0.12);
+  --vc-panel-shadow: none;
+  --vc-panel-shadow-hover: none;
   --vc-shadow-nav: 0 4px 16px rgba(3, 30, 90, 0.08);
+  --vc-hover-panel-lift: 0px;
+}
+
+html[data-outline="ink"] {
+  --vc-panel-border: rgb(19, 20, 21);
+  --vc-control-border: rgb(19, 20, 21);
+  --vc-control-border-hover: rgb(19, 20, 21);
+  --vc-hairline: rgba(19, 20, 21, 0.18);
+  --vc-panel-shadow: none;
+  --vc-panel-shadow-hover: none;
+  --vc-shadow-nav: 0 4px 16px rgba(3, 30, 90, 0.08);
+  --vc-hover-panel-lift: 0px;
 }
 
 @theme inline {
   --color-vc-blue: var(--vc-blue);
+  --color-vc-blue-dark: var(--vc-blue-dark);
   --color-vc-blue-hover: var(--vc-blue-hover);
   --color-vc-blue-soft: var(--vc-blue-soft);
   --color-vc-white: var(--vc-white);
@@ -26,6 +69,8 @@
   --color-vc-gray-dark: var(--vc-gray-dark);
   --color-vc-ink: var(--vc-ink);
   --color-vc-hairline: var(--vc-hairline);
+  --color-vc-panel-border: var(--vc-panel-border);
+  --color-vc-control-border: var(--vc-control-border);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
@@ -96,20 +141,20 @@ body {
   z-index: 100;
   background: var(--vc-blue);
   color: var(--vc-white);
-  border: 1.5px solid var(--vc-ink);
+  border: 1px solid var(--vc-blue-dark);
   padding: 10px 18px;
   border-radius: 9999px;
   font-weight: 500;
   font-size: 14px;
 }
 
-/* Focus rings ONLY via :focus-visible (keyboard navigation) */
+/* Focus rings ONLY via :focus-visible (keyboard navigation: always 2px #1153ED + 2px offset) */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus:not(:focus-visible) {
   outline: none;
 }
 
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--vc-blue);
+  outline: 2px solid #1153ed;
   outline-offset: 2px;
 }
 
@@ -127,72 +172,96 @@ body {
   }
 }
 
-/* Uniform translucent frosted capsule for navbar (1px ink border + subtle shadow) */
+/* Uniform translucent frosted capsule for navbar */
 .vc-glass-nav {
   background-color: #ffffff;
-  border: 1px solid var(--vc-ink);
+  border: 1px solid var(--vc-panel-border);
   box-shadow: var(--vc-shadow-nav);
 }
 
 @supports (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px)) {
   .vc-glass-nav {
-    background-color: rgba(255, 255, 255, 0.58);
-    border: 1px solid var(--vc-ink);
+    background-color: rgba(255, 255, 255, 0.62);
+    border: 1px solid var(--vc-panel-border);
     -webkit-backdrop-filter: blur(24px) saturate(140%);
     backdrop-filter: blur(24px) saturate(140%);
   }
 }
 
-/* Mobile bottom bar capsule (1px ink border, no shadow) */
+/* Mobile bottom bar capsule */
 .vc-glass-bottom-nav {
   background-color: #ffffff;
-  border: 1px solid var(--vc-ink);
+  border: 1px solid var(--vc-panel-border);
+  box-shadow: var(--vc-shadow-nav);
 }
 
 @supports (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px)) {
   .vc-glass-bottom-nav {
-    background-color: rgba(255, 255, 255, 0.62);
-    border: 1px solid var(--vc-ink);
+    background-color: rgba(255, 255, 255, 0.66);
+    border: 1px solid var(--vc-panel-border);
     -webkit-backdrop-filter: blur(24px) saturate(140%);
     backdrop-filter: blur(24px) saturate(140%);
   }
 }
 
-/* Standard frosted content panel: 1px solid #131415, radius 28px, NO drop shadow */
+/* Standard frosted content panel */
 .vc-panel {
   background-color: #ffffff;
-  border: 1px solid var(--vc-ink);
+  border: 1px solid var(--vc-panel-border);
   border-radius: 28px;
+  box-shadow: var(--vc-panel-shadow);
   color: var(--vc-ink);
 }
 
 @supports (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px)) {
   .vc-panel {
     background-color: rgba(255, 255, 255, 0.8);
-    border: 1px solid var(--vc-ink);
+    border: 1px solid var(--vc-panel-border);
     -webkit-backdrop-filter: blur(24px) saturate(140%);
     backdrop-filter: blur(24px) saturate(140%);
   }
 }
 
-/* Data-heavy frosted content panel (0.88 opacity): 1px solid #131415, radius 28px, NO drop shadow */
+/* Data-heavy frosted content panel (0.88 opacity) */
 .vc-panel-dense {
   background-color: #ffffff;
-  border: 1px solid var(--vc-ink);
+  border: 1px solid var(--vc-panel-border);
   border-radius: 28px;
+  box-shadow: var(--vc-panel-shadow);
   color: var(--vc-ink);
 }
 
 @supports (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px)) {
   .vc-panel-dense {
     background-color: rgba(255, 255, 255, 0.88);
-    border: 1px solid var(--vc-ink);
+    border: 1px solid var(--vc-panel-border);
     -webkit-backdrop-filter: blur(24px) saturate(140%);
     backdrop-filter: blur(24px) saturate(140%);
   }
 }
 
-/* Tactile ink-bordered capsule controls */
+/* Interactive panels/cards lift -2px with deeper shadow on hover in float preset */
+@media (prefers-reduced-motion: no-preference) {
+  .vc-panel-interactive {
+    transition: transform 160ms ease-out, box-shadow 160ms ease-out, border-color 160ms ease-out;
+  }
+
+  .vc-panel-interactive:hover {
+    transform: translateY(var(--vc-hover-panel-lift));
+    box-shadow: var(--vc-panel-shadow-hover);
+  }
+
+  .vc-row-interactive {
+    transition: transform 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+
+  .vc-row-interactive:hover {
+    transform: translateY(var(--vc-hover-panel-lift));
+    box-shadow: var(--vc-panel-shadow-hover);
+  }
+}
+
+/* Primary button: blue fill + 1px #03369D border in every preset */
 .vc-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -202,15 +271,17 @@ body {
   border-radius: 9999px;
   background-color: var(--vc-blue);
   color: var(--vc-white);
-  border: 1.5px solid var(--vc-ink);
+  border: 1px solid var(--vc-blue-dark);
   font-weight: 500;
   cursor: pointer;
 }
 
 .vc-btn-primary:hover:not(:disabled) {
   background-color: var(--vc-blue-hover);
+  border-color: var(--vc-blue-dark);
 }
 
+/* Secondary button: medium control border fading up on hover */
 .vc-btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -218,15 +289,25 @@ body {
   gap: 8px;
   min-height: 44px;
   border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.72);
   color: var(--vc-ink);
-  border: 1.5px solid var(--vc-ink);
+  border: 1.5px solid var(--vc-control-border);
   font-weight: 500;
   cursor: pointer;
 }
 
 .vc-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: rgba(255, 255, 255, 0.94);
+  border-color: var(--vc-control-border-hover);
+}
+
+/* Shared control-border utility for pills, segmented groups, chips */
+.vc-control-outline {
+  border: 1.5px solid var(--vc-control-border);
+}
+
+.vc-control-outline:hover:not(:disabled) {
+  border-color: var(--vc-control-border-hover);
 }
 
 .vc-btn-primary:disabled,
@@ -238,8 +319,9 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .vc-btn-primary,
   .vc-btn-secondary,
-  .vc-control-lift {
-    transition: transform 140ms ease-out, background-color 140ms ease-out;
+  .vc-control-lift,
+  .vc-control-outline {
+    transition: transform 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
   }
 
   .vc-btn-primary:hover:not(:disabled),
@@ -266,7 +348,7 @@ dialog.vc-mobile-drawer::backdrop {
   background: rgba(3, 30, 90, 0.45);
 }
 
-/* Native <details> FAQ inside one frosted panel: ink text, ink rotated chevron, ink hairlines */
+/* Native <details> FAQ inside one frosted panel */
 .vc-faq-list details {
   border-bottom: 1px solid var(--vc-hairline);
   overflow: clip;
@@ -333,16 +415,20 @@ dialog.vc-mobile-drawer::backdrop {
 .vc-receipt-leader {
   flex: 1 1 8px;
   min-width: 8px;
-  border-bottom: 1px dotted rgba(19, 20, 21, 0.35);
+  border-bottom: 1px dotted rgba(19, 20, 21, 0.32);
   transform: translateY(-4px);
 }
 
-/* Capsule inputs with 1.5px solid ink border (no red on invalid) */
+/* Capsule inputs with preset-aware control border */
 .vc-input {
   background-color: rgba(255, 255, 255, 0.9);
-  border: 1.5px solid var(--vc-ink);
+  border: 1.5px solid var(--vc-control-border);
   border-radius: 9999px;
   color: var(--vc-ink);
+}
+
+.vc-input:hover:not(:disabled) {
+  border-color: var(--vc-control-border-hover);
 }
 
 .vc-input:is(:user-invalid, .user-invalid-fallback) {
@@ -351,7 +437,7 @@ dialog.vc-mobile-drawer::backdrop {
   background-color: rgba(255, 255, 255, 0.96);
 }
 
-/* Ink-bordered range slider */
+/* Preset-aware range slider */
 input[type="range"].vc-range {
   -webkit-appearance: none;
   appearance: none;
@@ -359,7 +445,7 @@ input[type="range"].vc-range {
   height: 10px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.75);
-  border: 1.5px solid var(--vc-ink);
+  border: 1.5px solid var(--vc-control-border);
   cursor: pointer;
 }
 
@@ -370,7 +456,7 @@ input[type="range"].vc-range::-webkit-slider-thumb {
   height: 22px;
   border-radius: 9999px;
   background: var(--vc-blue);
-  border: 1.5px solid var(--vc-ink);
+  border: 1.5px solid var(--vc-blue-dark);
   cursor: pointer;
 }
 
@@ -379,50 +465,76 @@ input[type="range"].vc-range::-moz-range-thumb {
   height: 22px;
   border-radius: 9999px;
   background: var(--vc-blue);
-  border: 1.5px solid var(--vc-ink);
+  border: 1.5px solid var(--vc-blue-dark);
   cursor: pointer;
 }
 
-/* Custom ink-bordered checkbox & radio (1.5px solid #131415) */
+/* Accessible custom square-rounded checkbox with checkmark mask (visually distinct from radio) */
 input[type="checkbox"].vc-check {
+  --checkbox-size: 1.15rem;
+  --checkbox-icon-size: 0.72rem;
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 9999px;
-  border: 1.5px solid var(--vc-ink);
-  background-color: rgba(255, 255, 255, 0.85);
+  inline-size: var(--checkbox-size);
+  block-size: var(--checkbox-size);
+  border-radius: 5px;
+  border: 1.5px solid var(--vc-control-border);
+  background-color: rgba(255, 255, 255, 0.88);
   display: inline-grid;
   place-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  margin: 0;
+}
+
+input[type="checkbox"].vc-check:hover:not(:disabled) {
+  border-color: var(--vc-control-border-hover);
 }
 
 input[type="checkbox"].vc-check::before {
   content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  transform: scale(0);
+  inline-size: var(--checkbox-icon-size);
+  block-size: var(--checkbox-icon-size);
   background-color: var(--vc-white);
+  -webkit-mask: var(--vc-icon-check) no-repeat center / contain;
+  mask: var(--vc-icon-check) no-repeat center / contain;
+  scale: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  input[type="checkbox"].vc-check::before {
+    transition: scale 140ms ease;
+  }
+}
+
+@media (forced-colors: active) {
+  input[type="checkbox"].vc-check::before {
+    background-color: CanvasText;
+  }
 }
 
 input[type="checkbox"].vc-check:checked {
   background-color: var(--vc-blue);
-  border-color: var(--vc-ink);
+  border-color: var(--vc-blue-dark);
 }
 
 input[type="checkbox"].vc-check:checked::before {
-  transform: scale(1);
+  scale: 1;
 }
 
+input[type="checkbox"].vc-check:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Custom circular radio button */
 input[type="radio"].vc-radio {
   -webkit-appearance: none;
   appearance: none;
   width: 18px;
   height: 18px;
   border-radius: 9999px;
-  border: 1.5px solid var(--vc-ink);
+  border: 1.5px solid var(--vc-control-border);
   background-color: rgba(255, 255, 255, 0.85);
   display: inline-grid;
   place-content: center;

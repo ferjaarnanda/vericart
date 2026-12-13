@@ -13,8 +13,10 @@ import {
   type FlagSeverity,
 } from "@/lib/engine";
 import type { StoreDetailResponse } from "@/lib/providers";
+import { usePlan } from "@/lib/store/usePlanStore";
 import { TrustScoreRing } from "@/components/ui/TrustScoreRing";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
+import { LockedFeature } from "@/components/ui/LockedFeature";
 
 interface StoreCheckClientProps {
   detail: StoreDetailResponse;
@@ -23,28 +25,30 @@ interface StoreCheckClientProps {
 const FLAG_PILL: Record<FlagSeverity, { className: string; label: string }> = {
   risk: {
     className:
-      "bg-[#131415] text-white border-[1.5px] border-solid border-[#131415]",
+      "bg-[#131415] text-white border-[1.5px] border-solid border-[rgba(19,20,21,0.85)]",
     label: "Risiko",
   },
   warn: {
     className:
-      "bg-white text-[#131415] border-[1.5px] border-dashed border-[#131415]",
+      "bg-white text-[#131415] border-[1.5px] border-dashed border-[rgba(19,20,21,0.85)]",
     label: "Waspada",
   },
   info: {
     className:
-      "bg-[#C9D9FF] text-[#131415] border-[1.5px] border-solid border-[#131415]",
+      "bg-[#C9D9FF] text-[#131415] border-[1.5px] border-solid border-[rgba(19,20,21,0.85)]",
     label: "Info",
   },
   positive: {
     className:
-      "bg-[#1153ED] text-white border-[1.5px] border-solid border-[#131415]",
+      "bg-[#1153ED] text-white border-[1.5px] border-solid border-[rgba(19,20,21,0.85)]",
     label: "Positif",
   },
 };
 
 export function StoreCheckClient({ detail }: StoreCheckClientProps) {
   const { store, trust, socialPosts, offers } = detail;
+  const { can } = usePlan();
+  const canFullAudit = can("full_trust_audit");
   const historyAvailable = trust.historyAvailable;
 
   const suspiciousReviews = trust.consistency.annotatedReviews.filter(
@@ -108,6 +112,8 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
   ];
 
   const starLevels: Array<5 | 4 | 3 | 2 | 1> = [5, 4, 3, 2, 1];
+  const firstFlag = trust.flags[0] ?? null;
+  const remainingFlags = trust.flags.slice(1);
 
   const handleToggleTheme = (themeId: ComplaintThemeId) => {
     setSelectedTheme((prev) => (prev === themeId ? null : themeId));
@@ -152,11 +158,10 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
         </div>
       </header>
 
-      {/* Main Store Audit Frosted Panel */}
+      {/* Main Store Audit Frosted Panel: Score & Band always free; 3 sub-scores locked for Gratis */}
       <section className="vc-panel-dense p-6 md:p-8 space-y-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
           <div className="space-y-5 flex-1 min-w-0">
-            {/* Evidence Provenance Strip */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-normal text-vc-gray-dark">
               <span>
                 Sumber:{" "}
@@ -169,13 +174,15 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                 {trust.consistency.totalReviews} ulasan dianalisis
               </span>
               <span aria-hidden="true">·</span>
-              <span>Diperbarui {formatFullDateId(store.updatedAt ?? "2026-12-12")}</span>
+              <span>
+                Diperbarui {formatFullDateId(store.updatedAt ?? "2026-12-12")}
+              </span>
             </div>
 
             {!historyAvailable ? (
               <div className="border-y border-vc-hairline py-5 space-y-2">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="rounded-full border-[1.5px] border-dashed border-vc-ink bg-vc-white px-3 py-0.5 text-[12px] font-medium text-vc-ink">
+                  <span className="rounded-full border-[1.5px] border-dashed border-[rgba(19,20,21,0.85)] bg-vc-white px-3 py-0.5 text-[12px] font-medium text-vc-ink">
                     Riwayat toko belum tersedia
                   </span>
                   <span className="text-[13px] font-medium text-vc-ink">
@@ -263,7 +270,7 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
             )}
           </div>
 
-          {/* Ring directly on the panel */}
+          {/* Ring always free */}
           <div className="flex flex-col items-center gap-3 border-t border-vc-hairline pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10 shrink-0">
             <TrustScoreRing
               score={trust.score}
@@ -285,71 +292,80 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
           </div>
         </div>
 
-        {/* 3 Sub-Scores: shown only when store history is available */}
+        {/* 3 Sub-Scores: Locked for Gratis, full for Plus */}
         {historyAvailable && (
           <div className="border-t border-vc-hairline pt-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[18px] font-bold text-vc-ink">
                 Rincian 3 komponen Trust Score
               </h2>
-              <p className="font-num text-[14px] font-normal text-vc-gray-dark">
-                0,40 × {trust.consistency.score} + 0,35 × {trust.sentiment.score}{" "}
-                + 0,25 × {trust.history.score} ={" "}
-                <span className="font-bold text-vc-ink">{trust.score}</span>
-              </p>
+              {canFullAudit && (
+                <p className="font-num text-[14px] font-normal text-vc-gray-dark">
+                  0,40 × {trust.consistency.score} + 0,35 ×{" "}
+                  {trust.sentiment.score} + 0,25 × {trust.history.score} ={" "}
+                  <span className="font-bold text-vc-ink">{trust.score}</span>
+                </p>
+              )}
             </div>
 
-            <div className="grid divide-y divide-vc-hairline border-t border-vc-hairline md:grid-cols-3 md:divide-x md:divide-y-0">
-              {subScores.map((sub, idx) => (
-                <div
-                  key={sub.label}
-                  className={`py-5 space-y-3 ${
-                    idx === 0
-                      ? "md:pr-6"
-                      : idx === 1
-                        ? "md:px-6"
-                        : "md:pl-6"
-                  }`}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div>
-                      <h3 className="text-[15px] font-medium text-vc-ink">
-                        {sub.label}
-                      </h3>
-                      <span className="text-[12px] font-normal text-vc-gray-dark">
-                        Bobot {sub.weight}
+            <LockedFeature
+              locked={!canFullAudit}
+              title="Rincian 3 sub-skor tersedia di Plus"
+              description="Lihat skor Konsistensi Ulasan, Sentimen Media Sosial, dan Riwayat Toko."
+              className="rounded-[18px]"
+            >
+              <div className="grid divide-y divide-vc-hairline border-t border-vc-hairline md:grid-cols-3 md:divide-x md:divide-y-0">
+                {subScores.map((sub, idx) => (
+                  <div
+                    key={sub.label}
+                    className={`py-5 space-y-3 ${
+                      idx === 0
+                        ? "md:pr-6"
+                        : idx === 1
+                          ? "md:px-6"
+                          : "md:pl-6"
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div>
+                        <h3 className="text-[15px] font-medium text-vc-ink">
+                          {sub.label}
+                        </h3>
+                        <span className="text-[12px] font-normal text-vc-gray-dark">
+                          Bobot {sub.weight}
+                        </span>
+                      </div>
+                      <span className="font-num text-[26px] font-bold leading-none text-vc-ink">
+                        {sub.score}
                       </span>
                     </div>
-                    <span className="font-num text-[26px] font-bold leading-none text-vc-ink">
-                      {sub.score}
-                    </span>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-label={`${sub.label}: ${sub.score} dari 100`}
-                    aria-valuenow={sub.score}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="h-2.5 w-full overflow-hidden rounded-full border border-vc-ink bg-vc-white/75"
-                  >
                     <div
-                      className={`h-full rounded-full ${
-                        sub.score >= 60 ? "bg-vc-blue" : "bg-vc-ink"
-                      }`}
-                      style={{ width: `${sub.score}%` }}
-                    />
+                      role="progressbar"
+                      aria-label={`${sub.label}: ${sub.score} dari 100`}
+                      aria-valuenow={sub.score}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="h-2.5 w-full overflow-hidden rounded-full border border-vc-control-border bg-vc-white/75"
+                    >
+                      <div
+                        className={`h-full rounded-full ${
+                          sub.score >= 60 ? "bg-vc-blue" : "bg-vc-ink"
+                        }`}
+                        style={{ width: `${sub.score}%` }}
+                      />
+                    </div>
+                    <p className="text-[13px] font-normal text-vc-gray-dark">
+                      {sub.meta}
+                    </p>
                   </div>
-                  <p className="text-[13px] font-normal text-vc-gray-dark">
-                    {sub.meta}
-                  </p>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </LockedFeature>
           </div>
         )}
       </section>
 
-      {/* TEMA KELUHAN (always shown, clickable to filter sample reviews) */}
+      {/* TEMA KELUHAN (Locked for Gratis, interactive filter for Plus) */}
       <section
         aria-labelledby="themes-heading"
         className="vc-panel-dense p-6 md:p-8 space-y-5"
@@ -363,11 +379,12 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
               Tema keluhan pembeli
             </h2>
             <p className="text-[14px] font-normal text-vc-gray-dark">
-              Klik salah satu tema di bawah untuk menyaring sampel ulasan yang
-              menyebut topik tersebut.
+              {canFullAudit
+                ? "Klik salah satu tema di bawah untuk menyaring sampel ulasan yang menyebut topik tersebut."
+                : "Ringkasan kategori keluhan pembeli (garansi, pengiriman, keaslian produk, kemasan, dan layanan)."}
             </p>
           </div>
-          {selectedTheme && (
+          {canFullAudit && selectedTheme && (
             <button
               type="button"
               onClick={() => setSelectedTheme(null)}
@@ -378,48 +395,55 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
           )}
         </div>
 
-        <ul className="divide-y divide-vc-hairline border-y border-vc-hairline">
-          {trust.complaintThemes.map((theme) => {
-            const active = selectedTheme === theme.id;
-            const barPct =
-              theme.count > 0
-                ? Math.max(8, Math.round((theme.count / maxThemeCount) * 100))
-                : 0;
+        <LockedFeature
+          locked={!canFullAudit}
+          title="Tema keluhan pembeli tersedia di Plus"
+          description="Saring ulasan berdasarkan garansi, pengiriman, keaslian produk, kemasan, dan layanan."
+          className="rounded-[18px]"
+        >
+          <ul className="divide-y divide-vc-hairline border-y border-vc-hairline">
+            {trust.complaintThemes.map((theme) => {
+              const active = selectedTheme === theme.id;
+              const barPct =
+                theme.count > 0
+                  ? Math.max(8, Math.round((theme.count / maxThemeCount) * 100))
+                  : 0;
 
-            return (
-              <li key={theme.id}>
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleToggleTheme(theme.id)}
-                  className={`flex w-full items-center gap-4 py-3.5 px-2 text-left transition-colors cursor-pointer ${
-                    active ? "bg-vc-blue-soft/35" : "hover:bg-vc-white/50"
-                  }`}
-                >
-                  <span className="w-36 sm:w-44 shrink-0 text-[14px] font-medium text-vc-ink">
-                    {theme.label}
-                  </span>
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-vc-ink bg-vc-white/75">
-                    {barPct > 0 && (
-                      <div
-                        className={`h-full rounded-full ${
-                          active ? "bg-vc-blue" : "bg-vc-ink"
-                        }`}
-                        style={{ width: `${barPct}%` }}
-                      />
-                    )}
-                  </div>
-                  <span className="font-num w-24 shrink-0 text-right text-[13px] font-medium text-vc-ink">
-                    {theme.count} ulasan
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+              return (
+                <li key={theme.id}>
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleToggleTheme(theme.id)}
+                    className={`flex w-full items-center gap-4 py-3.5 px-2 text-left transition-colors cursor-pointer ${
+                      active ? "bg-vc-blue-soft/35" : "hover:bg-vc-white/50"
+                    }`}
+                  >
+                    <span className="w-36 sm:w-44 shrink-0 text-[14px] font-medium text-vc-ink">
+                      {theme.label}
+                    </span>
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-vc-control-border bg-vc-white/75">
+                      {barPct > 0 && (
+                        <div
+                          className={`h-full rounded-full ${
+                            active ? "bg-vc-blue" : "bg-vc-ink"
+                          }`}
+                          style={{ width: `${barPct}%` }}
+                        />
+                      )}
+                    </div>
+                    <span className="font-num w-24 shrink-0 text-right text-[13px] font-medium text-vc-ink">
+                      {theme.count} ulasan
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </LockedFeature>
       </section>
 
-      {/* Detector Flags + Rating Distribution (hidden when historyAvailable === false) */}
+      {/* Detector Flags (1st flag free, remaining flags locked for Gratis) + Rating Distribution */}
       {historyAvailable && (
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           <section
@@ -434,33 +458,63 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                 Temuan detektor ({trust.flags.length})
               </h2>
               <p className="text-[14px] font-normal text-vc-gray-dark">
-                Indikator dihitung langsung dari data ulasan, sentimen sosial,
-                dan riwayat toko.
+                {canFullAudit
+                  ? "Indikator dihitung langsung dari data ulasan, sentimen sosial, dan riwayat toko."
+                  : `Menampilkan temuan utama. ${remainingFlags.length} temuan lainnya tersedia di paket Plus.`}
               </p>
             </div>
 
-            <ul className="divide-y divide-vc-hairline border-y border-vc-hairline">
-              {trust.flags.map((flag) => {
-                const pill = FLAG_PILL[flag.severity];
-                return (
-                  <li key={flag.code} className="py-4 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-[15px] font-medium text-vc-ink">
-                        {flag.label}
-                      </h3>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${pill.className}`}
-                      >
-                        {pill.label}
-                      </span>
-                    </div>
-                    <p className="text-[14px] font-normal leading-[1.6] text-vc-gray-dark">
-                      {flag.detail}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
+            {firstFlag && (
+              <div className="border-t border-vc-hairline pt-4 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-[15px] font-medium text-vc-ink">
+                    {firstFlag.label}
+                  </h3>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      FLAG_PILL[firstFlag.severity].className
+                    }`}
+                  >
+                    {FLAG_PILL[firstFlag.severity].label}
+                  </span>
+                </div>
+                <p className="text-[14px] font-normal leading-[1.6] text-vc-gray-dark">
+                  {firstFlag.detail}
+                </p>
+              </div>
+            )}
+
+            {remainingFlags.length > 0 && (
+              <LockedFeature
+                locked={!canFullAudit}
+                title={`${remainingFlags.length} temuan detektor lainnya`}
+                description="Buka seluruh temuan pola ulasan, sentimen sosial, dan riwayat toko."
+                className="rounded-[18px]"
+              >
+                <ul className="divide-y divide-vc-hairline border-y border-vc-hairline">
+                  {remainingFlags.map((flag) => {
+                    const pill = FLAG_PILL[flag.severity];
+                    return (
+                      <li key={flag.code} className="py-4 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-[15px] font-medium text-vc-ink">
+                            {flag.label}
+                          </h3>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${pill.className}`}
+                          >
+                            {pill.label}
+                          </span>
+                        </div>
+                        <p className="text-[14px] font-normal leading-[1.6] text-vc-gray-dark">
+                          {flag.detail}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </LockedFeature>
+            )}
           </section>
 
           <section
@@ -498,7 +552,7 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                     <div
                       role="img"
                       aria-label={`Bintang ${star}: ${count} ulasan (${pct}%)`}
-                      className="h-2.5 flex-1 overflow-hidden rounded-full border border-vc-ink bg-vc-white/75"
+                      className="h-2.5 flex-1 overflow-hidden rounded-full border border-vc-control-border bg-vc-white/75"
                     >
                       <div
                         className="h-full rounded-full bg-vc-ink"
@@ -556,7 +610,7 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
         </div>
       )}
 
-      {/* Social Sentiment Split (hidden when historyAvailable === false) */}
+      {/* Social Sentiment Split (shown for full audit stores) */}
       {historyAvailable && (
         <section
           aria-labelledby="social-heading"
@@ -630,7 +684,7 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                   <div
                     role="img"
                     aria-label={`${plat.platform}: ${posPct}% positif, ${neuPct}% netral, ${negPct}% negatif dari ${plat.total} unggahan`}
-                    className="flex h-3 w-full overflow-hidden rounded-full border border-vc-ink bg-vc-white"
+                    className="flex h-3 w-full overflow-hidden rounded-full border border-vc-control-border bg-vc-white"
                   >
                     {posPct > 0 && (
                       <div
@@ -677,7 +731,7 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                       </span>
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium border-[1.5px] border-vc-ink ${
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium border-[1.5px] border-[rgba(19,20,21,0.85)] ${
                         post.polarity === "positive"
                           ? "bg-vc-blue text-vc-white"
                           : post.polarity === "negative"
@@ -706,7 +760,7 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
         </section>
       )}
 
-      {/* Sample Buyer Reviews (filtered by Tema Keluhan and/or Mencurigakan) */}
+      {/* Sample Buyer Reviews: Locked for Gratis, full for Plus */}
       <section
         aria-labelledby="reviews-heading"
         className="vc-panel-dense p-6 md:p-8 space-y-6"
@@ -720,18 +774,20 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
               Sampel ulasan pembeli
             </h2>
             <p className="text-[14px] font-normal text-vc-gray-dark">
-              {selectedTheme
-                ? `Menampilkan ${displayedReviews.length} ulasan terkait tema "${
-                    trust.complaintThemes.find((t) => t.id === selectedTheme)
-                      ?.label ?? selectedTheme
-                  }".`
-                : suspiciousReviews.length > 0 && historyAvailable
-                  ? `${suspiciousReviews.length} dari ${trust.consistency.totalReviews} ulasan ditandai oleh detektor duplikasi, lonjakan waktu, atau teks singkat.`
-                  : `${trust.consistency.totalReviews} ulasan dari ${store.sourceLabel}.`}
+              {canFullAudit
+                ? selectedTheme
+                  ? `Menampilkan ${displayedReviews.length} ulasan terkait tema "${
+                      trust.complaintThemes.find((t) => t.id === selectedTheme)
+                        ?.label ?? selectedTheme
+                    }".`
+                  : suspiciousReviews.length > 0 && historyAvailable
+                    ? `${suspiciousReviews.length} dari ${trust.consistency.totalReviews} ulasan ditandai oleh detektor duplikasi, lonjakan waktu, atau teks singkat.`
+                    : `${trust.consistency.totalReviews} ulasan dari ${store.sourceLabel}.`
+                : `Baca sampel ulasan bertanda kecurigaan dan filter per tema keluhan dengan Plus.`}
             </p>
           </div>
 
-          {historyAvailable && (
+          {canFullAudit && historyAvailable && (
             <div
               role="tablist"
               aria-label="Filter tampilan ulasan"
@@ -744,7 +800,7 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                   setVisibleReviewLimit(8);
                 }
               }}
-              className="inline-flex self-start rounded-full border-[1.5px] border-vc-ink bg-vc-white/75 p-1"
+              className="vc-control-outline inline-flex self-start rounded-full bg-vc-white/75 p-1"
             >
               <button
                 type="button"
@@ -758,8 +814,8 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                 }}
                 className={`min-h-[38px] rounded-full px-4 text-[13px] font-medium transition-colors cursor-pointer ${
                   reviewTab === "flagged"
-                    ? "bg-vc-blue text-vc-white"
-                    : "text-vc-ink hover:bg-vc-white"
+                    ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                    : "border border-transparent text-vc-ink hover:bg-vc-white"
                 }`}
               >
                 Mencurigakan ({suspiciousReviews.length})
@@ -775,8 +831,8 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
                 }}
                 className={`min-h-[38px] rounded-full px-4 text-[13px] font-medium transition-colors cursor-pointer ${
                   reviewTab === "all"
-                    ? "bg-vc-blue text-vc-white"
-                    : "text-vc-ink hover:bg-vc-white"
+                    ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                    : "border border-transparent text-vc-ink hover:bg-vc-white"
                 }`}
               >
                 Semua ({trust.consistency.totalReviews})
@@ -785,80 +841,89 @@ export function StoreCheckClient({ detail }: StoreCheckClientProps) {
           )}
         </div>
 
-        {displayedReviews.length === 0 ? (
-          <div className="border-t border-vc-hairline pt-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[14px] font-normal text-vc-ink">
-              Tidak ada ulasan yang cocok dengan filter ini.
-            </p>
-            {selectedTheme && (
-              <button
-                type="button"
-                onClick={() => setSelectedTheme(null)}
-                className="vc-btn-secondary min-h-[38px] px-4 text-[13px]"
-              >
-                Reset tema keluhan
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
-            <ul className="divide-y divide-vc-hairline border-y border-vc-hairline">
-              {displayedReviews.slice(0, visibleReviewLimit).map((rev) => (
-                <li
-                  key={rev.id}
-                  className={`py-4 space-y-2 ${
-                    rev.isSuspicious ? "pl-4 border-l-2 border-vc-ink" : ""
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                    <div className="flex flex-wrap items-center gap-2 text-vc-gray-dark">
-                      <span className="font-medium text-vc-ink">
-                        {rev.authorMask}
-                      </span>
-                      <span>·</span>
-                      <span className="font-num">Bintang {rev.rating}</span>
-                      <span>·</span>
-                      <span>{rev.productSnippet}</span>
-                    </div>
-                    <span className="text-[12px] font-normal text-vc-gray">
-                      {formatDateTimeId(rev.createdAt)}
-                    </span>
-                  </div>
-
-                  <p className="text-[15px] font-normal leading-[1.6] text-vc-ink">
-                    {rev.text}
-                  </p>
-
-                  {rev.flags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-0.5">
-                      {rev.flags.map((f) => (
-                        <span
-                          key={f}
-                          className="rounded-full border-[1.5px] border-dashed border-vc-ink bg-vc-white px-2.5 py-0.5 text-[12px] font-medium text-vc-ink"
-                        >
-                          {f}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-
-            {displayedReviews.length > visibleReviewLimit && (
-              <div className="pt-1">
+        <LockedFeature
+          locked={!canFullAudit}
+          title="Sampel ulasan pembeli tersedia di Plus"
+          description="Periksa kutipan ulasan yang ditandai duplikat, lonjakan 2 jam, dan keluhan pembeli."
+          className="rounded-[18px]"
+        >
+          {displayedReviews.length === 0 ? (
+            <div className="border-t border-vc-hairline pt-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[14px] font-normal text-vc-ink">
+                Tidak ada ulasan yang cocok dengan filter ini.
+              </p>
+              {selectedTheme && (
                 <button
                   type="button"
-                  onClick={() => setVisibleReviewLimit((n) => n + 10)}
-                  className="vc-btn-secondary px-5 text-[14px]"
+                  onClick={() => setSelectedTheme(null)}
+                  className="vc-btn-secondary min-h-[38px] px-4 text-[13px]"
                 >
-                  Tampilkan lebih banyak ulasan (
-                  {displayedReviews.length - visibleReviewLimit} tersisa)
+                  Reset tema keluhan
                 </button>
-              </div>
-            )}
-          </>
-        )}
+              )}
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y divide-vc-hairline border-y border-vc-hairline">
+                {displayedReviews
+                  .slice(0, canFullAudit ? visibleReviewLimit : 4)
+                  .map((rev) => (
+                    <li
+                      key={rev.id}
+                      className={`py-4 space-y-2 ${
+                        rev.isSuspicious ? "pl-4 border-l-2 border-vc-ink" : ""
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                        <div className="flex flex-wrap items-center gap-2 text-vc-gray-dark">
+                          <span className="font-medium text-vc-ink">
+                            {rev.authorMask}
+                          </span>
+                          <span>·</span>
+                          <span className="font-num">Bintang {rev.rating}</span>
+                          <span>·</span>
+                          <span>{rev.productSnippet}</span>
+                        </div>
+                        <span className="text-[12px] font-normal text-vc-gray">
+                          {formatDateTimeId(rev.createdAt)}
+                        </span>
+                      </div>
+
+                      <p className="text-[15px] font-normal leading-[1.6] text-vc-ink">
+                        {rev.text}
+                      </p>
+
+                      {rev.flags.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-0.5">
+                          {rev.flags.map((f) => (
+                            <span
+                              key={f}
+                              className="rounded-full border-[1.5px] border-dashed border-[rgba(19,20,21,0.85)] bg-vc-white px-2.5 py-0.5 text-[12px] font-medium text-vc-ink"
+                            >
+                              {f}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+
+              {canFullAudit && displayedReviews.length > visibleReviewLimit && (
+                <div className="pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleReviewLimit((n) => n + 10)}
+                    className="vc-btn-secondary px-5 text-[14px]"
+                  >
+                    Tampilkan lebih banyak ulasan (
+                    {displayedReviews.length - visibleReviewLimit} tersisa)
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </LockedFeature>
       </section>
 
       {/* Products sold by this store */}

@@ -22,19 +22,23 @@ const BAND_CONFIG: Record<
   }
 > = {
   terpercaya: {
-    className: "bg-[#1153ED] text-white border-[1.5px] border-solid border-[#131415]",
+    className:
+      "bg-[#1153ED] text-white border-[1.5px] border-solid border-[rgba(19,20,21,0.85)]",
     Icon: ShieldCheck,
   },
   cukup_aman: {
-    className: "bg-[#C9D9FF] text-[#131415] border-[1.5px] border-solid border-[#131415]",
+    className:
+      "bg-[#C9D9FF] text-[#131415] border-[1.5px] border-solid border-[rgba(19,20,21,0.85)]",
     Icon: CircleCheck,
   },
   waspada: {
-    className: "bg-white text-[#131415] border-[1.5px] border-dashed border-[#131415]",
+    className:
+      "bg-white text-[#131415] border-[1.5px] border-dashed border-[rgba(19,20,21,0.85)]",
     Icon: TriangleAlert,
   },
   berisiko: {
-    className: "bg-[#131415] text-white border-[1.5px] border-solid border-[#131415]",
+    className:
+      "bg-[#131415] text-white border-[1.5px] border-solid border-[rgba(19,20,21,0.85)]",
     Icon: OctagonX,
   },
 };

@@ -3,17 +3,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bell, BellRing, Heart, RefreshCw } from "lucide-react";
+import { ArrowRight, Bell, BellRing, Heart, Plus, RefreshCw } from "lucide-react";
 import {
+  formatFullDateId,
   formatRupiah,
   formatSignedRupiah,
   MARKETPLACE_LABELS,
   type SearchProductResult,
 } from "@/lib/engine";
 import type { SearchResponse } from "@/lib/providers";
+import { canAddPriceWatch } from "@/lib/plans";
+import { usePlan } from "@/lib/store/usePlanStore";
 import { useVeriCartStore } from "@/lib/store/useVeriCartStore";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
 import { FavoriteButton } from "@/components/ui/FavoriteButton";
+import { LockedFeature } from "@/components/ui/LockedFeature";
 
 interface PantauanClientProps {
   initialCatalog: SearchProductResult[];
@@ -30,6 +34,8 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const { plan, config, isPlus, trialEndsAt, limits } = usePlan();
+
   const activeTab: "pantauan" | "favorit" =
     searchParams.get("tab") === "favorit" ? "favorit" : "pantauan";
   const [catalogMap, setCatalogMap] = useState<
@@ -42,6 +48,10 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>("");
+  const [quickSlug, setQuickSlug] = useState<string>(
+    initialCatalog[0]?.product.slug ?? ""
+  );
+  const [capLockVisible, setCapLockVisible] = useState(false);
 
   const hydrated = useVeriCartStore((s) => s.hydrated);
   const favorites = useVeriCartStore((s) => s.favorites);
@@ -63,7 +73,9 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
         minDelay,
       ]);
       if (!res.ok) {
-        setStatusMessage("Gagal memeriksa harga saat ini. Coba beberapa saat lagi.");
+        setStatusMessage(
+          "Gagal memeriksa harga saat ini. Coba beberapa saat lagi."
+        );
         return;
       }
       const data = (await res.json()) as SearchResponse;
@@ -85,7 +97,9 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
         `${alerts.length} pantauan dicek, ${reachedCount} mencapai target.`
       );
     } catch {
-      setStatusMessage("Gagal memeriksa harga saat ini. Coba beberapa saat lagi.");
+      setStatusMessage(
+        "Gagal memeriksa harga saat ini. Coba beberapa saat lagi."
+      );
     } finally {
       setChecking(false);
     }
@@ -122,12 +136,15 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
     router.replace(`/pantauan?tab=${tab}`, { scroll: false });
   };
 
-  // Reached targets sorted to the top
   const sortedAlerts = useMemo(() => {
     if (!hydrated) return [];
     return [...alerts].sort((a, b) => {
-      const aTotal = catalogMap[a.productSlug]?.bestOffer.cost.totalPrice ?? a.savedBestTotal;
-      const bTotal = catalogMap[b.productSlug]?.bestOffer.cost.totalPrice ?? b.savedBestTotal;
+      const aTotal =
+        catalogMap[a.productSlug]?.bestOffer.cost.totalPrice ??
+        a.savedBestTotal;
+      const bTotal =
+        catalogMap[b.productSlug]?.bestOffer.cost.totalPrice ??
+        b.savedBestTotal;
       const aMet = aTotal <= a.targetPrice ? 0 : 1;
       const bMet = bTotal <= b.targetPrice ? 0 : 1;
       if (aMet !== bMet) return aMet - bMet;
@@ -139,7 +156,8 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
     () =>
       sortedAlerts.filter((alert) => {
         const current = catalogMap[alert.productSlug];
-        const total = current?.bestOffer.cost.totalPrice ?? alert.savedBestTotal;
+        const total =
+          current?.bestOffer.cost.totalPrice ?? alert.savedBestTotal;
         return total <= alert.targetPrice;
       }),
     [sortedAlerts, catalogMap]
@@ -151,24 +169,68 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
         .filter((item): item is SearchProductResult => Boolean(item))
     : [];
 
-  const handleAddSampleAlert = () => {
-    const sample = catalogMap["bantalan-sony-wh1000xm4"];
-    if (!sample) return;
+  const unwatchedCatalog = useMemo(() => {
+    const watchedSet = new Set(alerts.map((a) => a.productSlug));
+    return initialCatalog.filter((item) => !watchedSet.has(item.product.slug));
+  }, [alerts, initialCatalog]);
+
+  const effectiveQuickSlug = useMemo(() => {
+    if (unwatchedCatalog.some((c) => c.product.slug === quickSlug)) {
+      return quickSlug;
+    }
+    return unwatchedCatalog[0]?.product.slug ?? "";
+  }, [unwatchedCatalog, quickSlug]);
+
+  const tryAddWatch = (
+    item: SearchProductResult,
+    customTarget?: number
+  ) => {
+    const isExisting = alerts.some((a) => a.productSlug === item.product.slug);
+    const allowed = canAddPriceWatch(plan, alerts.length, isExisting);
+    if (!allowed) {
+      setCapLockVisible(true);
+      return;
+    }
+
+    setCapLockVisible(false);
+    const target =
+      customTarget ??
+      Math.max(
+        10000,
+        Math.round((item.bestOffer.cost.totalPrice * 0.95) / 5000) * 5000
+      );
     addOrUpdateAlert({
-      productSlug: sample.product.slug,
-      productName: sample.product.name,
-      categoryLabel: sample.product.categoryLabel,
-      targetPrice: 130000,
-      savedBestTotal: sample.bestOffer.cost.totalPrice,
+      productSlug: item.product.slug,
+      productName: item.product.name,
+      categoryLabel: item.product.categoryLabel,
+      targetPrice: target,
+      savedBestTotal: item.bestOffer.cost.totalPrice,
       channel: "in_app",
     });
     setLastCheckedLabel(formatNowTime());
     setStatusMessage(
-      `Pantauan ${sample.product.name} ≤ Rp130.000 ditambahkan — target langsung tercapai.`
+      `Pantauan ${item.product.name} ≤ ${formatRupiah(target)} ditambahkan.`
     );
   };
 
+  const handleAddSampleAlert = () => {
+    const sample = catalogMap["bantalan-sony-wh1000xm4"];
+    if (!sample) return;
+    tryAddWatch(sample, 130000);
+  };
+
+  const handleQuickAddSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const item = catalogMap[effectiveQuickSlug];
+    if (!item) return;
+    tryAddWatch(item);
+  };
+
   const hasWatches = hydrated && alerts.length > 0;
+  const atWatchCap = hydrated && alerts.length >= limits.maxWatches;
+  const formattedEndDate = trialEndsAt
+    ? formatFullDateId(trialEndsAt.slice(0, 10))
+    : null;
 
   return (
     <div className="vc-container pt-[112px] pb-16 md:pt-[124px] md:pb-24 space-y-10">
@@ -179,8 +241,8 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
             Pantauan harga & favorit
           </h1>
           <p className="max-w-[54ch] text-[15px] font-normal leading-[1.6] text-white/80">
-            Daftar ini tersimpan di browser kamu dan otomatis dibandingkan dengan total termurah
-            setiap kali halaman dibuka.
+            Daftar ini tersimpan di browser kamu dan otomatis dibandingkan
+            dengan total termurah setiap kali halaman dibuka.
           </p>
         </div>
 
@@ -197,7 +259,9 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
               aria-hidden="true"
               className={checking ? "animate-spin" : ""}
             />
-            <span>{checking ? "Memeriksa harga..." : "Periksa harga sekarang"}</span>
+            <span>
+              {checking ? "Memeriksa harga..." : "Periksa harga sekarang"}
+            </span>
           </button>
           <span className="font-num text-[13px] font-normal text-white/80">
             {hasWatches
@@ -243,8 +307,8 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                     {triggeredAlerts.length} produk mencapai target harga
                   </p>
                   <p className="text-[14px] font-normal text-vc-gray-dark">
-                    {triggeredAlerts.map((a) => a.productName).join(", ")} sudah berada di bawah
-                    atau sama dengan target total bayar kamu.
+                    {triggeredAlerts.map((a) => a.productName).join(", ")} sudah
+                    berada di bawah atau sama dengan target total bayar kamu.
                   </p>
                 </div>
               </div>
@@ -268,7 +332,7 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
               switchTab(activeTab === "pantauan" ? "favorit" : "pantauan");
             }
           }}
-          className="inline-flex rounded-full border-[1.5px] border-vc-ink bg-vc-white/80 p-1 backdrop-blur-md"
+          className="vc-control-outline inline-flex rounded-full bg-vc-white/80 p-1 backdrop-blur-md"
         >
           <button
             type="button"
@@ -279,8 +343,8 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
             onClick={() => switchTab("pantauan")}
             className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors cursor-pointer ${
               activeTab === "pantauan"
-                ? "bg-vc-blue text-vc-white"
-                : "text-vc-ink hover:bg-vc-white"
+                ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                : "border border-transparent text-vc-ink hover:bg-vc-white"
             }`}
           >
             <span>Pantauan Harga</span>
@@ -291,7 +355,7 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                   : "bg-vc-ink/10 text-vc-ink"
               }`}
             >
-              {hydrated ? alerts.length : 0}
+              {hydrated ? alerts.length : 0}/{limits.maxWatches}
             </span>
           </button>
 
@@ -304,8 +368,8 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
             onClick={() => switchTab("favorit")}
             className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors cursor-pointer ${
               activeTab === "favorit"
-                ? "bg-vc-blue text-vc-white"
-                : "text-vc-ink hover:bg-vc-white"
+                ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                : "border border-transparent text-vc-ink hover:bg-vc-white"
             }`}
           >
             <span>Favorit</span>
@@ -328,26 +392,28 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
             aria-labelledby="tab-pantauan"
             className="grid gap-6 lg:grid-cols-12 lg:items-start"
           >
-            <div className="lg:col-span-8 min-w-0">
+            <div className="lg:col-span-8 min-w-0 space-y-6">
               {!hydrated ? (
                 <div className="vc-panel-dense p-6 space-y-4">
                   <div className="vc-skeleton h-6 w-48" />
                   <div className="vc-skeleton h-16 w-full" />
                 </div>
               ) : sortedAlerts.length === 0 ? (
-                /* Lighter empty state: two lines of text + two pill buttons */
                 <div className="vc-panel p-6 md:p-8 space-y-5">
                   <div className="space-y-1.5">
                     <h2 className="text-[18px] font-bold text-vc-ink">
                       Belum ada produk yang kamu pantau.
                     </h2>
                     <p className="text-[14px] font-normal text-vc-gray-dark">
-                      Tetapkan target total bayar dari halaman produk atau tambahkan contoh pantauan
-                      di bawah.
+                      Tetapkan target total bayar dari halaman produk atau
+                      tambahkan contoh pantauan di bawah.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <Link href="/cari" className="vc-btn-primary px-5 text-[14px]">
+                    <Link
+                      href="/cari"
+                      className="vc-btn-primary px-5 text-[14px]"
+                    >
                       Cari produk dulu
                     </Link>
                     <button
@@ -361,214 +427,290 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                   </div>
                 </div>
               ) : (
-                <div className="vc-panel-dense overflow-hidden">
-                  <ul className="divide-y divide-vc-hairline">
-                    {sortedAlerts.map((alert) => {
-                      const live = catalogMap[alert.productSlug];
-                      const currentTotal =
-                        live?.bestOffer.cost.totalPrice ?? alert.savedBestTotal;
-                      const targetMet = currentTotal <= alert.targetPrice;
-                      const gap = currentTotal - alert.targetPrice;
-                      const isEditing = editingSlug === alert.productSlug;
-                      const progressPct = targetMet
-                        ? 100
-                        : Math.max(
-                            8,
-                            Math.min(
-                              98,
-                              Math.round((alert.targetPrice / Math.max(1, currentTotal)) * 100)
-                            )
-                          );
+                <>
+                  <div className="vc-panel-dense overflow-hidden">
+                    <ul className="divide-y divide-vc-hairline">
+                      {sortedAlerts.map((alert) => {
+                        const live = catalogMap[alert.productSlug];
+                        const currentTotal =
+                          live?.bestOffer.cost.totalPrice ??
+                          alert.savedBestTotal;
+                        const targetMet = currentTotal <= alert.targetPrice;
+                        const gap = currentTotal - alert.targetPrice;
+                        const isEditing = editingSlug === alert.productSlug;
+                        const progressPct = targetMet
+                          ? 100
+                          : Math.max(
+                              8,
+                              Math.min(
+                                98,
+                                Math.round(
+                                  (alert.targetPrice /
+                                    Math.max(1, currentTotal)) *
+                                    100
+                                )
+                              )
+                            );
 
-                      return (
-                        <li key={alert.id} className="p-6 space-y-5">
-                          <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div className="space-y-1.5 min-w-0">
-                              <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                                <span className="font-normal text-vc-gray-dark">
-                                  {alert.categoryLabel}
-                                </span>
-                                <span aria-hidden="true" className="text-vc-gray">
-                                  ·
-                                </span>
-                                <span className="font-medium text-vc-ink">
-                                  {targetMet ? "Tercapai" : "Belum tercapai"}
-                                </span>
-                              </div>
-
-                              <h2 className="text-[18px] font-bold text-vc-ink">
-                                <Link
-                                  href={`/produk/${alert.productSlug}`}
-                                  className="hover:text-vc-blue"
-                                >
-                                  {alert.productName}
-                                </Link>
-                              </h2>
-
-                              {live && (
-                                <div className="flex flex-wrap items-center gap-2 text-[13px] font-normal text-vc-gray-dark">
-                                  <span>
-                                    {live.bestOffer.store.name} ·{" "}
-                                    {MARKETPLACE_LABELS[live.bestOffer.offer.marketplace]}
+                        return (
+                          <li key={alert.id} className="p-6 space-y-5">
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                              <div className="space-y-1.5 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                                  <span className="font-normal text-vc-gray-dark">
+                                    {alert.categoryLabel}
                                   </span>
-                                  <TrustScoreBadge
-                                    score={live.bestOffer.store.trustScore}
-                                    band={live.bestOffer.store.trustBand}
-                                    bandLabel={live.bestOffer.store.trustBandLabel}
-                                  />
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingSlug(alert.productSlug);
-                                  setEditValue(String(alert.targetPrice));
-                                }}
-                                className="vc-btn-secondary min-h-[40px] px-4 text-[13px]"
-                              >
-                                Ubah target
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  removeAlert(alert.productSlug);
-                                  setStatusMessage(
-                                    `Pantauan ${alert.productName} dihapus.`
-                                  );
-                                }}
-                                className="vc-btn-secondary min-h-[40px] px-4 text-[13px]"
-                              >
-                                Hapus
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Prices + Thin Progress Bar directly on panel (NO nested white box) */}
-                          <div className="space-y-3 border-t border-vc-hairline pt-4">
-                            <div className="grid gap-4 sm:grid-cols-3">
-                              <div>
-                                <span className="block text-[12px] font-normal text-vc-gray-dark">
-                                  Total termurah sekarang
-                                </span>
-                                <span className="font-num text-[24px] font-bold text-vc-blue">
-                                  {formatRupiah(currentTotal)}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="block text-[12px] font-normal text-vc-gray-dark">
-                                  Target kamu
-                                </span>
-                                <span className="font-num text-[20px] font-bold text-vc-ink">
-                                  {formatRupiah(alert.targetPrice)}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="block text-[12px] font-normal text-vc-gray-dark">
-                                  Selisih vs target
-                                </span>
-                                <span className="font-num text-[15px] font-medium text-vc-gray-dark">
-                                  {targetMet
-                                    ? `-${formatRupiah(Math.abs(gap))}`
-                                    : `+${formatRupiah(gap)}`}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Thin progress bar toward target: blue fill, ink border */}
-                            <div className="space-y-1.5">
-                              <div
-                                role="progressbar"
-                                aria-label={`Progres menuju target harga ${alert.productName}: ${progressPct}%`}
-                                aria-valuenow={progressPct}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                className="h-2.5 w-full overflow-hidden rounded-full border-[1.5px] border-vc-ink bg-vc-white/75"
-                              >
-                                <div
-                                  className="h-full rounded-full bg-vc-blue"
-                                  style={{ width: `${progressPct}%` }}
-                                />
-                              </div>
-                              <div className="flex items-center justify-between text-[12px] text-vc-gray-dark">
-                                <span>
-                                  Status:{" "}
+                                  <span
+                                    aria-hidden="true"
+                                    className="text-vc-gray"
+                                  >
+                                    ·
+                                  </span>
                                   <span className="font-medium text-vc-ink">
                                     {targetMet ? "Tercapai" : "Belum tercapai"}
                                   </span>
-                                </span>
-                                <Link
-                                  href={`/produk/${alert.productSlug}`}
-                                  className="font-medium text-vc-blue hover:underline"
+                                </div>
+
+                                <h2 className="text-[18px] font-bold text-vc-ink">
+                                  <Link
+                                    href={`/produk/${alert.productSlug}`}
+                                    className="hover:text-vc-blue"
+                                  >
+                                    {alert.productName}
+                                  </Link>
+                                </h2>
+
+                                {live && (
+                                  <div className="flex flex-wrap items-center gap-2 text-[13px] font-normal text-vc-gray-dark">
+                                    <span>
+                                      {live.bestOffer.store.name} ·{" "}
+                                      {
+                                        MARKETPLACE_LABELS[
+                                          live.bestOffer.offer.marketplace
+                                        ]
+                                      }
+                                    </span>
+                                    <TrustScoreBadge
+                                      score={live.bestOffer.store.trustScore}
+                                      band={live.bestOffer.store.trustBand}
+                                      bandLabel={
+                                        live.bestOffer.store.trustBandLabel
+                                      }
+                                    />
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingSlug(alert.productSlug);
+                                    setEditValue(String(alert.targetPrice));
+                                  }}
+                                  className="vc-btn-secondary min-h-[40px] px-4 text-[13px]"
                                 >
-                                  Buka perbandingan toko
-                                </Link>
+                                  Ubah target
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    removeAlert(alert.productSlug);
+                                    setCapLockVisible(false);
+                                    setStatusMessage(
+                                      `Pantauan ${alert.productName} dihapus.`
+                                    );
+                                  }}
+                                  className="vc-btn-secondary min-h-[40px] px-4 text-[13px]"
+                                >
+                                  Hapus
+                                </button>
                               </div>
                             </div>
-                          </div>
 
-                          {isEditing && (
-                            <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                const num = Number(editValue);
-                                if (!Number.isNaN(num) && num >= 10000) {
-                                  updateTargetPrice(
-                                    alert.productSlug,
-                                    Math.round(num)
-                                  );
-                                  setEditingSlug(null);
-                                  setStatusMessage(
-                                    `Target ${alert.productName} diperbarui menjadi ${formatRupiah(
+                            <div className="space-y-3 border-t border-vc-hairline pt-4">
+                              <div className="grid gap-4 sm:grid-cols-3">
+                                <div>
+                                  <span className="block text-[12px] font-normal text-vc-gray-dark">
+                                    Total termurah sekarang
+                                  </span>
+                                  <span className="font-num text-[24px] font-bold text-vc-blue">
+                                    {formatRupiah(currentTotal)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="block text-[12px] font-normal text-vc-gray-dark">
+                                    Target kamu
+                                  </span>
+                                  <span className="font-num text-[20px] font-bold text-vc-ink">
+                                    {formatRupiah(alert.targetPrice)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="block text-[12px] font-normal text-vc-gray-dark">
+                                    Selisih vs target
+                                  </span>
+                                  <span className="font-num text-[15px] font-medium text-vc-gray-dark">
+                                    {targetMet
+                                      ? `-${formatRupiah(Math.abs(gap))}`
+                                      : `+${formatRupiah(gap)}`}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <div
+                                  role="progressbar"
+                                  aria-label={`Progres menuju target harga ${alert.productName}: ${progressPct}%`}
+                                  aria-valuenow={progressPct}
+                                  aria-valuemin={0}
+                                  aria-valuemax={100}
+                                  className="h-2.5 w-full overflow-hidden rounded-full border border-vc-control-border bg-vc-white/75"
+                                >
+                                  <div
+                                    className="h-full rounded-full bg-vc-blue"
+                                    style={{ width: `${progressPct}%` }}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between text-[12px] text-vc-gray-dark">
+                                  <span>
+                                    Status:{" "}
+                                    <span className="font-medium text-vc-ink">
+                                      {targetMet
+                                        ? "Tercapai"
+                                        : "Belum tercapai"}
+                                    </span>
+                                  </span>
+                                  <Link
+                                    href={`/produk/${alert.productSlug}`}
+                                    className="font-medium text-vc-blue hover:underline"
+                                  >
+                                    Buka perbandingan toko
+                                  </Link>
+                                </div>
+                              </div>
+                            </div>
+
+                            {isEditing && (
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  const num = Number(editValue);
+                                  if (!Number.isNaN(num) && num >= 10000) {
+                                    updateTargetPrice(
+                                      alert.productSlug,
                                       Math.round(num)
-                                    )}.`
-                                  );
-                                }
-                              }}
-                              className="flex flex-wrap items-center gap-2.5 border-t border-vc-hairline pt-4"
-                            >
-                              <label
-                                htmlFor={`edit-${alert.productSlug}`}
-                                className="visually-hidden"
+                                    );
+                                    setEditingSlug(null);
+                                    setStatusMessage(
+                                      `Target ${
+                                        alert.productName
+                                      } diperbarui menjadi ${formatRupiah(
+                                        Math.round(num)
+                                      )}.`
+                                    );
+                                  }
+                                }}
+                                className="flex flex-wrap items-center gap-2.5 border-t border-vc-hairline pt-4"
                               >
-                                Target harga baru untuk {alert.productName}
-                              </label>
-                              <input
-                                id={`edit-${alert.productSlug}`}
-                                type="number"
-                                min={10000}
-                                step={5000}
-                                required
-                                value={editValue}
-                                onChange={(e) => setEditValue(e.target.value)}
-                                className="vc-input font-num min-h-[44px] w-48 px-4 text-[15px] font-medium"
-                              />
-                              <button
-                                type="submit"
-                                className="vc-btn-primary px-5 text-[14px]"
+                                <label
+                                  htmlFor={`edit-${alert.productSlug}`}
+                                  className="visually-hidden"
+                                >
+                                  Target harga baru untuk {alert.productName}
+                                </label>
+                                <input
+                                  id={`edit-${alert.productSlug}`}
+                                  type="number"
+                                  min={10000}
+                                  step={5000}
+                                  required
+                                  value={editValue}
+                                  onChange={(e) => setEditValue(e.target.value)}
+                                  className="vc-input font-num min-h-[44px] w-48 px-4 text-[15px] font-medium"
+                                />
+                                <button
+                                  type="submit"
+                                  className="vc-btn-primary px-5 text-[14px]"
+                                >
+                                  Simpan
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingSlug(null)}
+                                  className="vc-btn-secondary px-5 text-[14px]"
+                                >
+                                  Batal
+                                </button>
+                              </form>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+
+                  {/* Quick-Add Watch Bar — shows Lock Pattern when at watch cap */}
+                  {unwatchedCatalog.length > 0 && (
+                    <div className="vc-panel p-6 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-[16px] font-bold text-vc-ink">
+                          Tambah pantauan lain
+                        </h3>
+                        <span className="font-num text-[13px] font-normal text-vc-gray-dark">
+                          {alerts.length} dari {limits.maxWatches} slot terpakai
+                        </span>
+                      </div>
+
+                      <LockedFeature
+                        locked={atWatchCap || capLockVisible}
+                        title={`Batas ${limits.maxWatches} pantauan ${config.label} sudah tercapai`}
+                        description={
+                          isPlus
+                            ? "Hapus salah satu pantauan untuk menambah produk baru."
+                            : "Buka hingga 20 pantauan sekaligus dengan paket Plus."
+                        }
+                        className="rounded-[18px]"
+                      >
+                        <form
+                          onSubmit={handleQuickAddSubmit}
+                          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+                        >
+                          <label htmlFor="quick-watch-select" className="visually-hidden">
+                            Pilih produk untuk dipantau
+                          </label>
+                          <select
+                            id="quick-watch-select"
+                            value={effectiveQuickSlug}
+                            onChange={(e) => setQuickSlug(e.target.value)}
+                            className="vc-input min-h-[44px] flex-1 px-4 text-[14px] font-normal"
+                          >
+                            {unwatchedCatalog.map((item) => (
+                              <option
+                                key={item.product.slug}
+                                value={item.product.slug}
                               >
-                                Simpan
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingSlug(null)}
-                                className="vc-btn-secondary px-5 text-[14px]"
-                              >
-                                Batal
-                              </button>
-                            </form>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+                                {item.product.name} (
+                                {formatRupiah(item.bestOffer.cost.totalPrice)})
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="submit"
+                            className="vc-btn-primary px-5 text-[14px] shrink-0"
+                          >
+                            <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
+                            <span>Tambah pantauan</span>
+                          </button>
+                        </form>
+                      </LockedFeature>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
-            {/* Kanal notifikasi: plain hairline-divided list rows with radio dot (NO nested white boxes) */}
+            {/* Sidebar: Kanal Notifikasi + Compact Plan Row linking to /paket */}
             <aside className="lg:col-span-4 min-w-0 vc-panel p-6 space-y-4">
               <div className="space-y-1">
                 <h2 className="text-[18px] font-bold text-vc-ink">
@@ -584,7 +726,7 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                   <span className="inline-flex items-center gap-3">
                     <span
                       aria-hidden="true"
-                      className="inline-grid h-4 w-4 place-content-center rounded-full border-[1.5px] border-vc-ink bg-vc-white"
+                      className="inline-grid h-4 w-4 place-content-center rounded-full border-[1.5px] border-vc-control-border bg-vc-white"
                     >
                       <span className="h-2 w-2 rounded-full bg-vc-blue" />
                     </span>
@@ -592,14 +734,16 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                       Notifikasi di aplikasi
                     </span>
                   </span>
-                  <span className="text-[12px] font-medium text-vc-blue">Aktif</span>
+                  <span className="text-[12px] font-medium text-vc-blue">
+                    Aktif
+                  </span>
                 </li>
 
                 <li className="flex items-center justify-between gap-3 py-3.5 opacity-65">
                   <span className="inline-flex items-center gap-3">
                     <span
                       aria-hidden="true"
-                      className="inline-block h-4 w-4 rounded-full border-[1.5px] border-vc-ink bg-vc-white/60"
+                      className="inline-block h-4 w-4 rounded-full border-[1.5px] border-vc-control-border bg-vc-white/60"
                     />
                     <span className="font-normal text-vc-ink">Telegram</span>
                   </span>
@@ -612,7 +756,7 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                   <span className="inline-flex items-center gap-3">
                     <span
                       aria-hidden="true"
-                      className="inline-block h-4 w-4 rounded-full border-[1.5px] border-vc-ink bg-vc-white/60"
+                      className="inline-block h-4 w-4 rounded-full border-[1.5px] border-vc-control-border bg-vc-white/60"
                     />
                     <span className="font-normal text-vc-ink">WhatsApp</span>
                   </span>
@@ -622,13 +766,28 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                 </li>
               </ul>
 
-              <div className="border-t border-vc-hairline pt-4 space-y-1.5 text-[13px]">
-                <p className="font-medium text-vc-ink">
-                  Akses saat ini: Gratis (Rp0)
-                </p>
-                <p className="font-normal text-vc-gray-dark leading-relaxed">
-                  Plus Rp25.000/bulan: pantauan tanpa batas dan lebih banyak e-commerce.
-                </p>
+              {/* Compact plan row linking to /paket */}
+              <div className="border-t border-vc-hairline pt-4 flex items-center justify-between gap-3 text-[13px]">
+                <div className="min-w-0">
+                  <p className="font-medium text-vc-ink">
+                    Paket {config.label} ·{" "}
+                    <span className="font-num">
+                      {hydrated ? alerts.length : 0}/{limits.maxWatches} pantauan
+                    </span>
+                  </p>
+                  {isPlus && formattedEndDate && (
+                    <p className="text-[12px] font-normal text-vc-gray-dark">
+                      Aktif sampai {formattedEndDate}
+                    </p>
+                  )}
+                </div>
+                <Link
+                  href="/paket"
+                  className="inline-flex items-center gap-1 font-medium text-vc-blue hover:underline shrink-0"
+                >
+                  <span>Paket</span>
+                  <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                </Link>
               </div>
             </aside>
           </div>
@@ -648,11 +807,15 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                     Belum ada produk favorit.
                   </h2>
                   <p className="text-[14px] font-normal text-vc-gray-dark">
-                    Klik ikon hati di halaman Cari atau Detail Produk untuk menyimpannya di sini.
+                    Klik ikon hati di halaman Cari atau Detail Produk untuk
+                    menyimpannya di sini.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <Link href="/cari" className="vc-btn-primary px-5 text-[14px]">
+                  <Link
+                    href="/cari"
+                    className="vc-btn-primary px-5 text-[14px]"
+                  >
                     Jelajahi katalog
                   </Link>
                   <button
@@ -681,7 +844,8 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                           {item.product.name}
                         </Link>
                         <p className="text-[13px] font-normal text-vc-gray-dark">
-                          {item.product.categoryLabel} · {item.bestOffer.store.name} ·{" "}
+                          {item.product.categoryLabel} ·{" "}
+                          {item.bestOffer.store.name} ·{" "}
                           {MARKETPLACE_LABELS[item.bestOffer.offer.marketplace]}
                         </p>
                         <div className="pt-0.5">
@@ -699,7 +863,10 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                             {formatRupiah(item.bestOffer.cost.totalPrice)}
                           </p>
                           <p className="font-num mt-1 text-[13px] font-normal text-vc-gray-dark">
-                            {formatSignedRupiah(item.bestOffer.cost.deltaVsListed)} dari etalase
+                            {formatSignedRupiah(
+                              item.bestOffer.cost.deltaVsListed
+                            )}{" "}
+                            dari etalase
                           </p>
                         </div>
                         <div className="flex items-center gap-2">

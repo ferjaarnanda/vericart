@@ -132,7 +132,7 @@ export function BandingkanClient() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[18px] font-bold text-vc-ink">{title}</h2>
         {isWinner && !isTie && (
-          <span className="rounded-full border-[1.5px] border-vc-ink bg-vc-blue px-3 py-0.5 text-[12px] font-medium text-vc-white">
+          <span className="rounded-full border border-vc-blue-dark bg-vc-blue px-3 py-0.5 text-[12px] font-medium text-vc-white">
             Total Terendah
           </span>
         )}

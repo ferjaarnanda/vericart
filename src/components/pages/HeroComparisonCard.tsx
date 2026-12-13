@@ -47,7 +47,7 @@ export function HeroComparisonCard({ featuredCase }: HeroComparisonCardProps) {
         <div
           role="radiogroup"
           aria-label="Bandingkan Shopee Mall dengan"
-          className="inline-flex shrink-0 self-start items-center gap-0.5 rounded-full border-[1.5px] border-vc-ink bg-vc-white/75 p-1"
+          className="vc-control-outline inline-flex shrink-0 self-start items-center gap-0.5 rounded-full bg-vc-white/75 p-1"
         >
           <button
             type="button"

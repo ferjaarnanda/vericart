@@ -49,7 +49,7 @@ const FAQS = [
   },
   {
     q: "Apakah VeriCart gratis digunakan? Dari mana pemasukannya?",
-    a: "Akses VeriCart gratis (Rp0) untuk mahasiswa. Pemasukan berasal dari komisi afiliasi tautan pembelian serta slot iklan terpisah untuk toko terverifikasi. Baik komisi afiliasi maupun iklan tidak pernah mengubah urutan harga total ataupun Trust Score.",
+    a: "VeriCart dimulai dari paket Gratis (Rp0) untuk semua pembeli daring. Pemasukan berasal dari komisi afiliasi tautan pembelian, slot iklan terpisah untuk toko terverifikasi, serta paket Plus. Baik komisi afiliasi maupun iklan tidak pernah mengubah urutan harga total ataupun Trust Score.",
   },
   {
     q: "Apakah VeriCart meminta alamat pengiriman untuk menghitung ongkir?",
@@ -70,7 +70,7 @@ export default async function HomePage() {
       provider.getFeaturedCase(),
       provider.getProductBySlug("bantalan-sony-wh1000xm4", "reguler"),
       provider.getStoreById("toko-bintangjaya-gadget"),
-      provider.getStoreById("toko-suarakampus-official"),
+      provider.getStoreById("toko-suaraprima-official"),
     ]);
 
   if (!trapProduct || !caseBStore || !sponsoredStore) {
@@ -99,7 +99,7 @@ export default async function HomePage() {
           <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 xl:gap-20 lg:items-center">
             <div className="lg:col-span-6 min-w-0">
               <p className="text-[14px] font-normal text-white/80">
-                Shopee, Tokopedia, dan toko global · Gratis (Rp0) untuk mahasiswa
+                Shopee, Tokopedia, dan toko global · Bandingkan biaya akhir sebelum checkout
               </p>
 
               <h1 className="mt-3 sm:mt-4 text-[34px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.1] tracking-[-0.02em] text-white">
@@ -125,14 +125,14 @@ export default async function HomePage() {
                   <Link
                     key={cat.id}
                     href={`/cari?category=${cat.id}`}
-                    className="vc-control-lift inline-flex min-h-[38px] items-center rounded-full border-[1.5px] border-vc-ink bg-vc-white/80 px-4 py-1.5 text-[13px] font-medium text-vc-ink hover:bg-vc-white"
+                    className="vc-control-lift vc-control-outline inline-flex min-h-[38px] items-center rounded-full bg-vc-white/80 px-4 py-1.5 text-[13px] font-medium text-vc-ink hover:bg-vc-white"
                   >
                     {cat.label}
                   </Link>
                 ))}
                 <Link
                   href="/bandingkan"
-                  className="vc-control-lift inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-[1.5px] border-vc-ink bg-vc-blue px-4 py-1.5 text-[13px] font-medium text-vc-white hover:bg-vc-blue-dark"
+                  className="vc-control-lift inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-vc-blue-dark bg-vc-blue px-4 py-1.5 text-[13px] font-medium text-vc-white hover:bg-vc-blue-hover"
                 >
                   <span>Bandingkan sendiri</span>
                   <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
@@ -455,7 +455,7 @@ export default async function HomePage() {
                 {sponsoredStore.store.name} — Aksesori audio & bantalan pengganti resmi
               </h2>
               <p className="text-[14px] font-normal text-vc-gray-dark">
-                Gratis ongkir mulai Rp120.000 dan garansi tukar ukuran 14 hari untuk mahasiswa.{" "}
+                Gratis ongkir mulai Rp120.000 dan garansi tukar ukuran 14 hari untuk pembeli.{" "}
                 <span className="font-medium text-vc-ink">
                   Iklan tidak memengaruhi Trust Score.
                 </span>

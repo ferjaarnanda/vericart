@@ -19,12 +19,12 @@ export function Footer() {
               </Link>
               <p className="max-w-[46ch] text-[15px] font-normal text-vc-gray-dark">
                 Layanan pembanding biaya akhir belanja di Shopee, Tokopedia, dan toko global
-                sekaligus penilai reputasi toko daring untuk mahasiswa.
+                sekaligus penilai reputasi toko daring.
               </p>
               <p className="max-w-[54ch] text-[13px] font-normal text-vc-gray-dark">
-                Akses gratis (Rp0) dan didukung komisi afiliasi dari tautan pembelian tanpa biaya
-                tambahan untuk kamu; komisi maupun iklan tidak pernah mengubah urutan harga maupun
-                Trust Score.
+                Tersedia mulai dari paket Gratis (Rp0) dan didukung komisi afiliasi dari tautan
+                pembelian tanpa biaya tambahan untuk kamu; komisi maupun iklan tidak pernah mengubah
+                urutan harga maupun Trust Score.
               </p>
             </div>
 
@@ -44,6 +44,11 @@ export function Footer() {
                 <li>
                   <Link href="/pantauan" className="text-vc-gray-dark hover:text-vc-blue">
                     Pantauan Harga & Favorit
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/paket" className="text-vc-gray-dark hover:text-vc-blue">
+                    Paket
                   </Link>
                 </li>
                 <li>
@@ -86,7 +91,7 @@ export function Footer() {
           </div>
 
           <div className="mt-10 border-t border-vc-hairline pt-6 text-[13px] font-normal text-vc-gray-dark">
-            <p>VeriCart: Belanja lebih cerdas — Gratis (Rp0) untuk mahasiswa Indonesia.</p>
+            <p>VeriCart: Belanja lebih cerdas — Transparansi biaya akhir dan reputasi toko daring.</p>
           </div>
         </div>
       </div>

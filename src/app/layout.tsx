@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import { Plus_Jakarta_Sans } from "next/font/google";
@@ -6,6 +7,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { CustomScrollbar } from "@/components/layout/CustomScrollbar";
+import { OutlinePresetSync } from "@/components/layout/OutlinePresetSync";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -23,14 +25,14 @@ export const metadata: Metadata = {
     template: "%s | VeriCart",
   },
   description:
-    "Layanan pembanding biaya akhir belanja dan penilai reputasi toko daring untuk mahasiswa.",
+    "Layanan pembanding biaya akhir belanja dan penilai reputasi toko daring.",
   applicationName: "VeriCart",
   keywords: [
     "VeriCart",
     "perbandingan harga Shopee Tokopedia",
     "biaya akhir belanja",
     "penilai reputasi toko daring",
-    "elektronik mahasiswa",
+    "belanja elektronik daring",
   ],
   icons: {
     icon: [
@@ -51,7 +53,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "VeriCart: Belanja lebih cerdas",
     description:
-      "Layanan pembanding biaya akhir belanja dan penilai reputasi toko daring untuk mahasiswa.",
+      "Layanan pembanding biaya akhir belanja dan penilai reputasi toko daring.",
     locale: "id_ID",
     type: "website",
     images: [
@@ -65,7 +67,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "VeriCart: Belanja lebih cerdas",
     description:
-      "Layanan pembanding biaya akhir belanja dan penilai reputasi toko daring untuk mahasiswa.",
+      "Layanan pembanding biaya akhir belanja dan penilai reputasi toko daring.",
     images: ["/icon/og-image.png"],
   },
 };
@@ -82,8 +84,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={plusJakartaSans.variable}>
+    <html lang="id" data-outline="float" className={plusJakartaSans.variable}>
       <body className="relative isolate min-h-dvh flex flex-col text-vc-ink antialiased">
+        <Suspense fallback={null}>
+          <OutlinePresetSync />
+        </Suspense>
         {/* Single fixed wallpaper layer behind every page & footer */}
         <div
           aria-hidden="true"

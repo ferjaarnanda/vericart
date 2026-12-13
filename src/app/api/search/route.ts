@@ -71,7 +71,10 @@ export async function GET(request: NextRequest) {
       const parts = params.marketplace
         .split(",")
         .map((m) => m.trim().toLowerCase())
-        .filter((m): m is Marketplace => m === "shopee" || m === "tokopedia");
+        .filter(
+          (m): m is Marketplace =>
+            m === "shopee" || m === "tokopedia" || m === "global"
+        );
       if (parts.length > 0) {
         marketplaces = Array.from(new Set(parts));
       }

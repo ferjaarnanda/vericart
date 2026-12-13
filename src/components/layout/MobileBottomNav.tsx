@@ -62,8 +62,8 @@ function MobileBottomNavItems() {
               aria-current={item.active ? "page" : undefined}
               className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] font-medium transition-colors ${
                 item.active
-                  ? "bg-vc-blue text-vc-white border-[1.5px] border-vc-ink"
-                  : "border-[1.5px] border-transparent text-vc-ink hover:bg-vc-white/60"
+                  ? "bg-vc-blue text-vc-white border border-vc-blue-dark"
+                  : "border border-transparent text-vc-ink hover:bg-vc-white/60"
               }`}
             >
               <span className="relative inline-flex">
@@ -73,7 +73,7 @@ function MobileBottomNavItems() {
                     className={`font-num absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
                       item.active
                         ? "bg-vc-white text-vc-ink"
-                        : "bg-vc-blue text-vc-white border border-vc-ink"
+                        : "bg-vc-blue text-vc-white border border-vc-blue-dark"
                     }`}
                   >
                     {item.count}

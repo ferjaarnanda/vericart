@@ -10,6 +10,7 @@ import {
 } from "@/lib/engine";
 import {
   FEATURED_SONY_XM5_CASE,
+  GLOBAL_OFFERS_BY_SLUG,
   OFFERS,
   PRODUCTS,
   REVIEWS_BY_STORE,
@@ -117,6 +118,34 @@ export class MockProvider implements MarketplaceProvider {
     return computed.sort((a, b) => a.cost.totalPrice - b.cost.totalPrice);
   }
 
+  private buildGlobalComputedOffer(
+    productSlug: string,
+    courier: CourierType = "reguler"
+  ): ComputedOffer | null {
+    const rawGlobal = GLOBAL_OFFERS_BY_SLUG[productSlug];
+    if (!rawGlobal) return null;
+    const cost = computeTotalCost(rawGlobal, courier);
+    return {
+      offer: rawGlobal,
+      store: {
+        id: "toko-suaraprima-official",
+        name: rawGlobal.storeLabelOverride ?? "Amazon Global",
+        marketplace: "global",
+        city: "Internasional",
+        badge: "Global Store",
+        averageRating: 4.8,
+        reviewCount: 120,
+        trustScore: 84,
+        trustBand: "terpercaya",
+        trustBandLabel: "Terpercaya",
+        isTrustIncomplete: false,
+        topFlags: [],
+      },
+      cost,
+      chips: ["Toko Global"],
+    };
+  }
+
   private getCatalogMaxTotal(courier: CourierType): number {
     let maxVal = 0;
     for (const product of PRODUCTS) {
@@ -157,6 +186,13 @@ export class MockProvider implements MarketplaceProvider {
       }
 
       let offers = this.buildComputedOffersForProduct(product.slug, courier);
+
+      if (query.marketplaces && query.marketplaces.includes("global")) {
+        const globalOffer = this.buildGlobalComputedOffer(product.slug, courier);
+        if (globalOffer) {
+          offers = [...offers, globalOffer];
+        }
+      }
 
       if (query.marketplaces && query.marketplaces.length > 0) {
         offers = offers.filter((o) =>
@@ -326,10 +362,13 @@ export class MockProvider implements MarketplaceProvider {
           }
         : null;
 
+    const globalOffer = this.buildGlobalComputedOffer(product.slug, courier);
+
     return {
       product,
       courier,
       offers,
+      globalOffer,
       cheapestTotalOfferId: cheapestTotal.offer.id,
       cheapestListedOfferId: cheapestListed.offer.id,
       mostTrustedOfferId: mostTrusted.offer.id,

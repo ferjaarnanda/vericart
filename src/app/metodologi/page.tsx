@@ -133,12 +133,12 @@ export default async function MetodologiPage() {
           <div
             role="img"
             aria-label="Proporsi bobot Trust Score: Konsistensi Ulasan 40%, Sentimen Media Sosial 35%, Riwayat Toko 25%"
-            className="flex h-4 w-full overflow-hidden rounded-full border-[1.5px] border-vc-ink bg-vc-white"
+            className="flex h-4 w-full overflow-hidden rounded-full border-[1.5px] border-vc-control-border bg-vc-white"
           >
             {WEIGHT_COMPONENTS.map((comp, idx) => (
               <div
                 key={comp.name}
-                className={`${comp.barColor} ${idx > 0 ? "border-l border-vc-ink" : ""}`}
+                className={`${comp.barColor} ${idx > 0 ? "border-l border-vc-control-border" : ""}`}
                 style={{ width: `${comp.percent}%` }}
               />
             ))}
@@ -149,7 +149,7 @@ export default async function MetodologiPage() {
               <span key={comp.name} className="inline-flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className={`h-2.5 w-2.5 rounded-full border border-vc-ink ${comp.barColor}`}
+                  className={`h-2.5 w-2.5 rounded-full border border-vc-control-border ${comp.barColor}`}
                 />
                 <span>
                   {comp.name}{" "}

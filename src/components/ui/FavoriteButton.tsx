@@ -36,12 +36,12 @@ export function FavoriteButton({
           ? `Hapus ${productName} dari favorit`
           : `Simpan ${productName} ke favorit`
       }
-      className={`touch-target vc-control-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-vc-ink cursor-pointer ${
+      className={`touch-target vc-control-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full cursor-pointer ${
         showLabel ? "px-5 text-[14px] font-medium" : "min-w-[44px] px-2.5"
       } ${
         isFav
-          ? "bg-vc-blue text-vc-white hover:bg-vc-blue-hover"
-          : "bg-vc-white/70 text-vc-ink hover:bg-vc-white"
+          ? "bg-vc-blue text-vc-white border border-vc-blue-dark hover:bg-vc-blue-hover"
+          : "vc-control-outline bg-vc-white/75 text-vc-ink hover:bg-vc-white"
       } ${className}`}
     >
       <Heart

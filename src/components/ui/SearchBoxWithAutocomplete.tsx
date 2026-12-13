@@ -123,7 +123,7 @@ export function SearchBoxWithAutocomplete({
         }}
         className={
           isGlass
-            ? "flex flex-col gap-2.5 rounded-[28px] sm:rounded-full border-[1.5px] border-vc-ink bg-vc-white/85 p-2 backdrop-blur-xl sm:flex-row sm:items-center"
+            ? "vc-control-outline flex flex-col gap-2.5 rounded-[28px] sm:rounded-full bg-vc-white/85 p-2 backdrop-blur-xl sm:flex-row sm:items-center"
             : "flex flex-col gap-2.5 sm:flex-row sm:items-center"
         }
       >
@@ -192,7 +192,7 @@ export function SearchBoxWithAutocomplete({
           id={listboxId}
           role="listbox"
           aria-label="Saran produk"
-          className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-80 overflow-y-auto rounded-[20px] border border-vc-ink bg-vc-white p-2"
+          className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-80 overflow-y-auto rounded-[20px] border border-vc-panel-border bg-vc-white p-2 shadow-lg"
         >
           {suggestions.map((item, idx) => {
             const isHighlighted = idx === activeIndex;
