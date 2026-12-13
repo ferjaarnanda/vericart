@@ -263,7 +263,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
             </h1>
             <p className="max-w-[54ch] text-[15px] font-normal leading-[1.6] text-white/80">
               Total mencakup harga etalase, ongkir Reguler, biaya layanan, dan
-              syarat voucher di Shopee, Tokopedia, maupun toko global.
+              syarat voucher di berbagai toko online.
             </p>
           </div>
           <p

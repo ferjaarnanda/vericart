@@ -1,16 +1,20 @@
 import type { Marketplace, PriceHistoryPoint } from "@/lib/engine";
 
 export type PlanId = "free" | "plus";
+export type AccessLevel = "guest" | PlanId;
 
 export type PlanFeature =
   | "unlimited_checks"
   | "full_trust_audit"
   | "history_30d"
   | "global_marketplace"
-  | "extended_watches";
+  | "extended_watches"
+  | "favorites"
+  | "price_watches"
+  | "self_compare";
 
-export interface PlanConfig {
-  id: PlanId;
+export interface AccessLevelConfig {
+  id: AccessLevel;
   label: string;
   priceMonthly: number;
   priceLabel: string;
@@ -20,11 +24,29 @@ export interface PlanConfig {
   allowedMarketplaces: readonly Marketplace[];
   fullTrustAudit: boolean;
   freeFlagsCount: number | null; // null = all flags
+  canFavorite: boolean;
+  canSelfCompare: boolean;
 }
+
+export type PlanConfig = AccessLevelConfig;
 
 export const TRIAL_LENGTH_DAYS = 7;
 
-export const PLANS: Record<PlanId, PlanConfig> = {
+export const ACCESS_LEVELS: Record<AccessLevel, AccessLevelConfig> = {
+  guest: {
+    id: "guest",
+    label: "Tamu",
+    priceMonthly: 0,
+    priceLabel: "Tanpa akun",
+    dailyProductCheckLimit: 3,
+    maxWatches: 0,
+    historyDays: 7,
+    allowedMarketplaces: ["shopee", "tokopedia"],
+    fullTrustAudit: false,
+    freeFlagsCount: 1,
+    canFavorite: false,
+    canSelfCompare: false,
+  },
   free: {
     id: "free",
     label: "Gratis",
@@ -36,6 +58,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     allowedMarketplaces: ["shopee", "tokopedia"],
     fullTrustAudit: false,
     freeFlagsCount: 1,
+    canFavorite: true,
+    canSelfCompare: true,
   },
   plus: {
     id: "plus",
@@ -48,7 +72,14 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     allowedMarketplaces: ["shopee", "tokopedia", "global"],
     fullTrustAudit: true,
     freeFlagsCount: null,
+    canFavorite: true,
+    canSelfCompare: true,
   },
+};
+
+export const PLANS: Record<PlanId, AccessLevelConfig> = {
+  free: ACCESS_LEVELS.free,
+  plus: ACCESS_LEVELS.plus,
 };
 
 export interface DailyCheckLog {
@@ -85,8 +116,34 @@ export function resolveEffectivePlan(
   return { plan, trialEndsAt, expired: false };
 }
 
-export function canUseFeature(plan: PlanId, feature: PlanFeature): boolean {
-  const cfg = PLANS[plan];
+export function resolveAccessLevel(
+  isAuthenticated: boolean,
+  plan: PlanId,
+  trialEndsAt: string | null,
+  now: Date = new Date()
+): {
+  level: AccessLevel;
+  plan: PlanId;
+  trialEndsAt: string | null;
+  expired: boolean;
+} {
+  if (!isAuthenticated) {
+    return { level: "guest", plan: "free", trialEndsAt: null, expired: false };
+  }
+  const resolved = resolveEffectivePlan(plan, trialEndsAt, now);
+  return {
+    level: resolved.plan,
+    plan: resolved.plan,
+    trialEndsAt: resolved.trialEndsAt,
+    expired: resolved.expired,
+  };
+}
+
+export function canUseFeature(
+  level: AccessLevel,
+  feature: PlanFeature
+): boolean {
+  const cfg = ACCESS_LEVELS[level];
   switch (feature) {
     case "unlimited_checks":
       return cfg.dailyProductCheckLimit === null;
@@ -97,15 +154,21 @@ export function canUseFeature(plan: PlanId, feature: PlanFeature): boolean {
     case "global_marketplace":
       return cfg.allowedMarketplaces.includes("global");
     case "extended_watches":
-      return cfg.maxWatches > PLANS.free.maxWatches;
+      return cfg.maxWatches > ACCESS_LEVELS.free.maxWatches;
+    case "favorites":
+      return cfg.canFavorite;
+    case "price_watches":
+      return cfg.maxWatches > 0;
+    case "self_compare":
+      return cfg.canSelfCompare;
   }
 }
 
 export function isMarketplaceAllowed(
-  plan: PlanId,
+  level: AccessLevel,
   marketplace: Marketplace
 ): boolean {
-  return PLANS[plan].allowedMarketplaces.includes(marketplace);
+  return ACCESS_LEVELS[level].allowedMarketplaces.includes(marketplace);
 }
 
 export function normalizeDailyChecks(
@@ -119,7 +182,7 @@ export function normalizeDailyChecks(
 }
 
 export function evaluateProductCheck(
-  plan: PlanId,
+  level: AccessLevel,
   log: DailyCheckLog,
   slug: string,
   todayKey: string
@@ -131,7 +194,7 @@ export function evaluateProductCheck(
   alreadyCounted: boolean;
 } {
   const current = normalizeDailyChecks(log, todayKey);
-  const limit = PLANS[plan].dailyProductCheckLimit;
+  const limit = ACCESS_LEVELS[level].dailyProductCheckLimit;
 
   if (limit === null) {
     const alreadyCounted = current.slugs.includes(slug);
@@ -178,34 +241,36 @@ export function evaluateProductCheck(
 }
 
 export function getRemainingDailyChecks(
-  plan: PlanId,
+  level: AccessLevel,
   log: DailyCheckLog,
   todayKey: string
 ): number | null {
-  const limit = PLANS[plan].dailyProductCheckLimit;
+  const limit = ACCESS_LEVELS[level].dailyProductCheckLimit;
   if (limit === null) return null;
   const current = normalizeDailyChecks(log, todayKey);
   return Math.max(0, limit - current.slugs.length);
 }
 
 export function canAddPriceWatch(
-  plan: PlanId,
+  level: AccessLevel,
   currentWatchCount: number,
   isUpdatingExisting: boolean
 ): boolean {
+  const maxWatches = ACCESS_LEVELS[level].maxWatches;
+  if (maxWatches <= 0) return false;
   if (isUpdatingExisting) return true;
-  return currentWatchCount < PLANS[plan].maxWatches;
+  return currentWatchCount < maxWatches;
 }
 
 export function sliceHistoryByPlan(
   points: PriceHistoryPoint[],
-  plan: PlanId
+  level: AccessLevel
 ): {
   visiblePoints: PriceHistoryPoint[];
   lockedPoints: PriceHistoryPoint[];
   maxDays: number;
 } {
-  const maxDays = PLANS[plan].historyDays;
+  const maxDays = ACCESS_LEVELS[level].historyDays;
   if (points.length <= maxDays) {
     return { visiblePoints: [...points], lockedPoints: [], maxDays };
   }
@@ -219,47 +284,50 @@ export function sliceHistoryByPlan(
 
 export const PLAN_COMPARISON_ROWS: Array<{
   feature: string;
+  guest: string;
   free: string;
   plus: string;
 }> = [
   {
-    feature: "Pencarian & hitung total Shopee / Tokopedia",
-    free: "✓",
-    plus: "✓",
-  },
-  {
-    feature: "Cek harga perbandingan produk",
-    free: "10 produk/hari",
+    feature: "Cek produk per hari",
+    guest: "3 produk",
+    free: "10 produk",
     plus: "Tanpa batas",
   },
   {
-    feature: "Toko global (Amazon Global + pungutan impor)",
-    free: "—",
-    plus: "✓",
-  },
-  {
-    feature: "Skor & kategori Trust Score toko",
-    free: "✓",
-    plus: "✓",
-  },
-  {
-    feature: "Rincian 3 sub-skor, semua temuan, tema keluhan & ulasan",
+    feature: "Detail Trust Score",
+    guest: "Temuan pertama",
     free: "Temuan pertama",
     plus: "Lengkap",
   },
   {
-    feature: "Riwayat harga produk",
+    feature: "Riwayat harga",
+    guest: "7 hari",
     free: "7 hari",
     plus: "30 hari",
   },
   {
-    feature: "Pantauan target harga",
-    free: "Maks. 2 produk",
-    plus: "Maks. 20 produk",
+    feature: "Favorit",
+    guest: "Tidak tersedia",
+    free: "Tanpa batas",
+    plus: "Tanpa batas",
   },
   {
-    feature: "Favorit, Bandingkan Sendiri, & Metodologi",
+    feature: "Pantauan harga",
+    guest: "Tidak tersedia",
+    free: "2 produk",
+    plus: "20 produk",
+  },
+  {
+    feature: "Bandingkan sendiri",
+    guest: "Perlu akun",
     free: "✓",
+    plus: "✓",
+  },
+  {
+    feature: "Marketplace global",
+    guest: "—",
+    free: "—",
     plus: "✓",
   },
 ];

@@ -1,8 +1,8 @@
-# VeriCart
+# VeriCart: Belanja lebih cerdas
 
-**VeriCart** adalah aplikasi web gratis untuk mahasiswa Indonesia yang:
-1. Membandingkan **total harga bayar** produk elektronik di **Shopee** dan **Tokopedia** (`harga etalase + ongkir kurir - subsidi gratis ongkir + biaya layanan - voucher aktif`), bukan sekadar harga etalase.
-2. Memberikan **Trust Score 0–100** yang transparan dan dapat dijelaskan untuk setiap toko guna mendeteksi pola ulasan mencurigakan dan membandingkannya dengan sentimen media sosial luar marketplace.
+**VeriCart** adalah layanan pembanding biaya akhir belanja dan penilai reputasi toko daring yang:
+1. Menghitung **total biaya bayar sebenarnya** lintas berbagai toko online dan toko global (`harga etalase + ongkir - subsidi gratis ongkir + biaya layanan + estimasi pungutan impor - voucher aktif`), bukan sekadar harga etalase.
+2. Memberikan **Trust Score 0–100** yang transparan dan dapat dijelaskan untuk setiap toko guna mendeteksi pola ulasan tidak wajar (kemiripan teks Jaccard, lonjakan bintang 5 dalam 2 jam, komentar singkat seragam), sentimen media sosial luar marketplace, dan tema keluhan pembeli.
 
 > **Pesan utama:** Harga etalase termurah sering bukan total bayar termurah, dan toko bintang 4,9 tetap bisa tidak tepercaya.
 
@@ -25,7 +25,7 @@ Buka [http://localhost:3000](http://localhost:3000) di browser.
 npm run dev        # Jalankan server pengembangan Next.js
 npm run typecheck  # Pemeriksaan tipe TypeScript strict (tsc --noEmit)
 npm run lint       # Pemeriksaan ESLint
-npm test           # Jalankan seluruh unit test Vitest pada domain engine
+npm test           # Jalankan seluruh unit test Vitest (engine, plans, offer source)
 npm run build      # Build produksi Next.js
 npm run start      # Jalankan hasil build produksi
 ```
@@ -37,95 +37,138 @@ npm run start      # Jalankan hasil build produksi
 ```text
 src/
 ├── app/
-│   ├── page.tsx                     # / Landing: hero perbandingan langsung, 3 langkah, kasus nyata, FAQ
+│   ├── page.tsx                     # / Beranda tamu (pengenalan, struk kurir interaktif, kasus nyata, FAQ; anggota dialihkan ke /dashboard)
+│   ├── masuk/page.tsx               # /masuk Formulir masuk (validasi Zod)
+│   ├── daftar/page.tsx              # /daftar Formulir pendaftaran akun lokal (PBKDF2 via Web Crypto)
+│   ├── dashboard/page.tsx           # /dashboard Ringkasan pantauan harga, kuota cek harian, dan favorit (RequireAuth)
 │   ├── cari/page.tsx                # /cari Pencarian, filter kategori/marketplace/harga/trust, sort, autocomplete
-│   ├── produk/[slug]/page.tsx       # /produk/[slug] Rincian biaya semua toko, pemilih kurir live, grafik 30 hari, pantau harga
-│   ├── toko/[id]/page.tsx           # /toko/[id] Cincin Trust Score, 3 sub-skor, bendera detektor, histogram, ulasan, sentimen sosial
-│   ├── pantauan/page.tsx            # /pantauan Pantauan harga & favorit (localStorage) + cek target otomatis
-│   ├── metodologi/page.tsx          # /metodologi Rumus terbuka, bobot, rentang kategori, batasan, kebijakan afiliasi
+│   ├── bandingkan/page.tsx          # /bandingkan Bandingkan sendiri (RequireAuth, autofill katalog + deteksi tautan produk)
+│   ├── produk/[slug]/page.tsx       # /produk/[slug] Rincian biaya dapat diedit, kurir live, grafik riwayat, lapor harga, pantau harga
+│   ├── toko/[id]/page.tsx           # /toko/[id] Cincin Trust Score, 3 sub-skor, tema keluhan, temuan detektor, sampel ulasan
+│   ├── favorit/page.tsx             # /favorit Daftar produk favorit pengguna (RequireAuth)
+│   ├── pantauan/page.tsx            # /pantauan Pantauan harga & favorit per-akun (RequireAuth) dengan combobox tambah cepat
+│   ├── akun/page.tsx                # /akun Profil, status paket, keluar, dan hapus data akun dengan konfirmasi <dialog> (RequireAuth)
+│   ├── paket/page.tsx               # /paket Tabel perbandingan 3 tingkat akses (Tamu | Gratis | Plus) & masa coba 7 hari
+│   ├── metodologi/page.tsx          # /metodologi Rumus terbuka, bobot 40/35/25, rentang skor, batasan
 │   └── api/
-│       ├── search/route.ts          # GET /api/search (validasi Zod + mode autocomplete ?suggest=true)
-│       ├── products/[slug]/route.ts # GET /api/products/[slug] (validasi Zod + ?courier=)
-│       └── stores/[id]/route.ts     # GET /api/stores/[id] (validasi Zod + laporan Trust Score penuh)
+│       ├── search/route.ts          # GET /api/search (validasi Zod + autocomplete ?suggest=true)
+│       ├── products/[slug]/route.ts # GET /api/products/[slug]
+│       └── stores/[id]/route.ts     # GET /api/stores/[id]
 ├── components/
-│   ├── layout/                      # VeriCartLogo (inline SVG), Navbar, MobileBottomNav, Footer, DemoBadge
-│   ├── ui/                          # TrustScoreBadge, TrustScoreRing, MarketplaceChip, FavoriteButton, SearchBoxWithAutocomplete, PriceHistoryChart
+│   ├── auth/                        # AuthBootstrap, RequireAuth, MemberHomeRedirect
+│   ├── layout/                      # Navbar (Tamu & Anggota, collapse <900px), MobileBottomNav, Footer, CustomScrollbar, OutlinePresetSync
+│   ├── ui/                          # GuestPromptDialog, TrustScoreBadge, TrustScoreRing, ReceiptBreakdown, CatalogCombobox, LockedFeature, PriceHistoryChart
 │   └── pages/                       # Komponen interaktif per halaman
 └── lib/
-    ├── engine/                      # Pure functions TypeScript + Vitest unit tests
-    │   ├── cost.ts                  # computeTotalCost (ongkir kurir, syarat gratis ongkir, biaya layanan, min-spend voucher)
-    │   ├── reviews.ts               # reviewPatternAnalysis (Jaccard near-duplicate, lonjakan 2 jam, 5-bintang singkat, rating skew)
-    │   ├── sentiment.ts             # sentimentScore (X/TikTok/Instagram + penalti keyakinan sampel kecil)
-    │   ├── history.ts               # historyScore (usia toko, balas chat, pembatalan, verifikasi & volume)
-    │   ├── trust.ts                 # computeTrustScore = 0,40*konsistensi + 0,35*sentimen + 0,25*riwayat
-    │   └── __tests__/engine.test.ts # Unit test seluruh mesin & verifikasi Kasus (a) dan Kasus (b)
+    ├── auth/                        # AuthProvider, LocalAuthProvider (PBKDF2 Web Crypto, sesi 7 hari, isolasi data per user id), guards
+    ├── plans.ts                     # Konfigurasi 3 tingkat akses (Tamu, Gratis, Plus) & aturan batas (cek harian, pantauan, riwayat, global)
+    ├── engine/                      # Pure functions TypeScript + unit test Vitest
+    │   ├── cost.ts                  # computeTotalCost (ongkir, gratis ongkir, biaya layanan, pungutan impor, voucher, override)
+    │   ├── reviews.ts               # reviewPatternAnalysis (Jaccard, burst 2 jam, 5-bintang singkat, tema keluhan)
+    │   ├── sentiment.ts             # sentimentScore (X/TikTok/Instagram + penalti sampel kecil)
+    │   ├── history.ts               # historyScore (usia, balas chat, pembatalan, volume)
+    │   └── trust.ts                 # computeTrustScore (termasuk mode riwayat belum tersedia)
     ├── providers/
     │   ├── types.ts                 # Antarmuka MarketplaceProvider
-    │   ├── prng.ts                  # PRNG deterministik Mulberry32
-    │   ├── mock-data.ts             # 16 produk, 12 toko, ~48 penawaran, 40-80 ulasan/toko, sampel sosial, riwayat 30 hari
-    │   ├── mock-provider.ts         # Implementasi MockProvider
-    │   └── index.ts                 # Factory tunggal getMarketplaceProvider()
+    │   ├── offer-source.ts          # Antarmuka OfferSourceProvider (ekstraksi penawaran dari tautan produk)
+    │   ├── mock-data.ts             # 18 produk (36 penawaran domestik + penawaran global), 12 toko, kasus Sony WH-1000XM5
+    │   ├── mock-provider.ts         # Implementasi MockProvider deterministik
+    │   └── index.ts                 # Factory getMarketplaceProvider() & getOfferSourceProvider()
     └── store/
-        └── useVeriCartStore.ts      # Zustand + persist (localStorage) untuk favorit & pantauan harga
+        ├── useAuthStore.ts          # Sesi aktif & sinkronisasi penyimpanan terisolasi per user id
+        ├── useGuestPromptStore.ts   # Kontrol modal <dialog> ajakan masuk untuk tamu
+        ├── useVeriCartStore.ts      # Favorit, pantauan, dan laporan perbedaan harga per user id
+        └── usePlanStore.ts          # Paket Gratis/Plus, masa coba 7 hari, dan kuota cek harian (Tamu 3 / Gratis 10 / Plus tanpa batas)
 ```
 
-### Dua Kasus Seeded yang Dihitung Nyata
-1. **Kasus (a) — Harga etalase lebih murah Rp30.000, tetapi total bayar lebih mahal:**
-   - Produk: **Anker Soundcore R50i NC TWS** (`/produk/anker-soundcore-r50i-nc`).
-   - **GadgetHemat Express** (Shopee): etalase `Rp289.000` + ongkir Reguler `Rp24.000` + biaya layanan `Rp4.500` − voucher `Rp0` (min. belanja `Rp350.000` belum terpenuhi) = **Total `Rp317.500`**.
-   - **SuaraKampus Official** (Tokopedia): etalase `Rp319.000` (+Rp30.000 lebih tinggi) + ongkir `Rp0` (gratis ongkir terpenuhi) + biaya layanan `Rp2.000` − voucher `Rp25.000` (`KAMPUS25`) = **Total `Rp296.000`** (**lebih hemat `Rp21.500`**).
-2. **Kasus (b) — Rating 4,9 bintang, tetapi Trust Score rendah ("Berisiko"):**
-   - Toko: **BintangJaya Gadget** (`/toko/toko-bintangjaya-gadget`, Shopee).
-   - Rating etalase tepat **4,9** dari 70 ulasan, tetapi mesin deteksi pola menemukan proporsi tinggi ulasan hampir identik (Jaccard ≥ 65%), lonjakan >25 ulasan bintang 5 dalam jendela 2 jam, dominasi komentar sangat singkat ≤4 kata, serta sentimen negatif di media sosial sehingga menghasilkan **Trust Score < 40 (Berisiko)**.
+---
+
+## Cara Mengganti `LocalAuthProvider` dengan Backend Auth Nyata
+
+Lapisan autentikasi berada di balik antarmuka `AuthProvider` pada `src/lib/auth/types.ts`:
+
+```ts
+export interface AuthProvider {
+  signUp(input: { nama: string; email: string; password: string }): Promise<AuthResult>;
+  signIn(input: { email: string; password: string }): Promise<AuthResult>;
+  signOut(): Promise<void>;
+  currentUser(): Promise<AuthUser | null>;
+  deleteAccountData?(userId: string): Promise<void>;
+}
+```
+
+Implementasi default (`LocalAuthProvider` di `src/lib/auth/local-provider.ts`) menyimpan akun di `localStorage` dengan hashing kata sandi **PBKDF2 (SHA-256, salt unik per pengguna)** melalui Web Crypto API serta sesi berlaku 7 hari, dan mengisolasi seluruh data pengguna pada kunci `vericart-user:<userId>:data` dan `vericart-user:<userId>:plan`. Untuk menggantinya dengan backend sungguhan, buat kelas yang mengimplementasikan `AuthProvider` dan daftarkan lewat `setAuthProvider(new ApiAuthProvider())` di `src/lib/auth/index.ts`.
+
+---
+
+## Cara Menyambungkan Backend ke `OfferSourceProvider` (Tautan Produk)
+
+Halaman `/bandingkan` memiliki bidang **"Tempel link produk"** yang memanggil antarmuka `OfferSourceProvider` di `src/lib/providers/offer-source.ts`:
+
+```ts
+export interface OfferResolveResult {
+  status: "ok" | "unsupported";
+  marketplace?: string;
+  offer?: {
+    storeName?: string;
+    listedPrice?: number;
+    shippingFee?: number;
+    serviceFee?: number;
+    voucherDiscount?: number;
+    importFee?: number;
+  };
+}
+
+export interface OfferSourceProvider {
+  resolveFromUrl(url: string): Promise<OfferResolveResult>;
+}
+```
+
+Implementasi bawaan (`DefaultOfferSourceProvider`) mendeteksi nama marketplace dari hostname (`shopee.co.id`, `tokopedia.com`, `lazada.co.id`, `blibli.com`, `bukalapak.com`, `tiktok.com`, atau `"Marketplace lain"`) dan mengembalikan `status: "unsupported"` sehingga pengguna mengisi angka secara manual.
+
+Untuk menyambungkan layanan ekstraksi harga backend (misalnya Route Handler `/api/resolve-url` atau service FastAPI):
+
+1. Buat kelas yang mengimplementasikan `OfferSourceProvider`:
+   ```ts
+   import {
+     detectMarketplaceFromUrl,
+     type OfferResolveResult,
+     type OfferSourceProvider,
+   } from "@/lib/providers/offer-source";
+
+   export class ApiOfferSourceProvider implements OfferSourceProvider {
+     async resolveFromUrl(url: string): Promise<OfferResolveResult> {
+       const res = await fetch(`/api/resolve-url?url=${encodeURIComponent(url)}`);
+       if (!res.ok) {
+         return {
+           status: "unsupported",
+           marketplace: detectMarketplaceFromUrl(url) ?? undefined,
+         };
+       }
+       return (await res.json()) as OfferResolveResult;
+     }
+   }
+   ```
+2. Daftarkan provider tersebut pada inisialisasi aplikasi (atau ubah `getOfferSourceProvider()` di `src/lib/providers/offer-source.ts`):
+   ```ts
+   import { setOfferSourceProvider } from "@/lib/providers/offer-source";
+   setOfferSourceProvider(new ApiOfferSourceProvider());
+   ```
+3. Ketika `resolveFromUrl(url)` mengembalikan `{ status: "ok", marketplace, offer }`, formulir `/bandingkan` akan otomatis mengisi nama toko, harga etalase, ongkir, biaya layanan, voucher, dan estimasi pungutan impor pada kolom penawaran yang dipilih serta langsung menghitung ulang total akhirnya.
 
 ---
 
 ## Cara Mengganti `MockProvider` ke API Nyata / FastAPI
 
-Seluruh akses data pada halaman Server Component dan Route Handler `/api/*` melewati antarmuka `MarketplaceProvider` di `src/lib/providers/types.ts` melalui satu factory di `src/lib/providers/index.ts`.
+Seluruh akses katalog, detail produk, dan audit toko melewati antarmuka `MarketplaceProvider` (`src/lib/providers/types.ts`) melalui `getMarketplaceProvider()` di `src/lib/providers/index.ts`:
 
-Untuk beralih ke layanan backend nyata (misalnya API afiliasi Shopee/Tokopedia atau service FastAPI):
-
-1. Buat kelas baru, misalnya `src/lib/providers/fastapi-provider.ts`, yang mengimplementasikan `MarketplaceProvider`:
-   ```ts
-   import type { MarketplaceProvider } from "./types";
-
-   export class FastApiProvider implements MarketplaceProvider {
-     public readonly providerName = "FastApiProvider";
-     public readonly isDemoData = false;
-
-     constructor(private readonly baseUrl: string) {}
-
-     async searchProducts(query) { /* fetch(`${this.baseUrl}/search?...`) */ }
-     async getSuggestions(prefix, limit) { /* ... */ }
-     async getProductBySlug(slug, courier) { /* ... */ }
-     async getStoreById(id) { /* ... */ }
-     async getAllProducts() { /* ... */ }
-     async getAllStores() { /* ... */ }
-   }
-   ```
-2. Jika backend hanya mengembalikan data mentah (penawaran, ulasan, unggahan sosial), kamu tetap dapat memanggil fungsi murni di `src/lib/engine/` (`computeTotalCost`, `computeTrustScore`) langsung di dalam adapter agar aturan perhitungan tetap konsisten dan teruji.
-3. Ganti inisialisasi di `src/lib/providers/index.ts`:
-   ```ts
-   export function getMarketplaceProvider(): MarketplaceProvider {
-     if (!providerInstance) {
-       providerInstance = process.env.VERICART_API_URL
-         ? new FastApiProvider(process.env.VERICART_API_URL)
-         : new MockProvider();
-     }
-     return providerInstance;
-   }
-   ```
-4. Ketika `provider.isDemoData` bernilai `false`, lencana `Data demo` dapat disembunyikan secara kondisional.
+1. Buat adapter baru (mis. `src/lib/providers/fastapi-provider.ts`) yang mengimplementasikan `MarketplaceProvider` (`searchProducts`, `getSuggestions`, `getProductBySlug`, `getStoreById`, `getAllProducts`, `getAllStores`, `getFeaturedCase`).
+2. Gunakan fungsi murni di `src/lib/engine/` (`computeTotalCost`, `computeTrustScore`) di dalam adapter bila backend mengembalikan data mentah agar rumus dan unit test tetap konsisten.
+3. Ganti inisialisasi di `src/lib/providers/index.ts` berdasarkan variabel lingkungan seperti `process.env.VERICART_API_URL`.
 
 ---
 
-## Asumsi Desain & Teknis
+## Preset Outline & Mode Paket
 
-1. **Data simulasi deterministik:** Karena versi ini berjalan tanpa API key eksternal, seluruh katalog (16 produk, 12 toko fiktif, ~48 penawaran, 40–80 ulasan/toko, sampel X/TikTok/Instagram, dan riwayat 30 hari) dibangkitkan secara deterministik menggunakan PRNG Mulberry32 dengan tanggal referensi tetap (`2026-12-12`) agar konsisten di SSR, API, dan unit test. Setiap layar menampilkan lencana `Data demo`.
-2. **Kategori awal mahasiswa:** Fokus pada empat kategori elektronik paling umum bagi mahasiswa Indonesia: Aksesori Gadget, Audio, Monitor, dan Laptop & Periferal.
-3. **Aturan perhitungan total biaya:** Evaluasi minimal belanja untuk subsidi gratis ongkir dan voucher toko dihitung terhadap harga etalase barang (`listedPrice`), mengikuti perilaku umum checkout satu barang di Shopee dan Tokopedia. Kurir default adalah `Reguler` dengan opsi ganti langsung ke `Hemat` atau `Next Day`.
-4. **Tautan afiliasi:** Tombol "Beli di Shopee / Tokopedia" mengarah ke beranda masing-masing marketplace dengan parameter placeholder (`utm_source=vericart_demo&utm_medium=affiliate&product=...&offer=...`) disertai keterbukaan afiliasi tepat di bawah tombol serta di footer.
-5. **Penyimpanan pantauan & favorit:** Disimpan lokal di browser menggunakan Zustand `persist` (`localStorage` key `vericart-storage-v1`) tanpa memerlukan registrasi akun. Pemeriksaan target harga berjalan otomatis setiap kali pengguna membuka `/pantauan` terhadap harga total terbaru dari `/api/search`.
-6. **Kanal notifikasi Telegram & WhatsApp:** Ditampilkan secara transparan sebagai opsi berlabel *"Tersedia di rilis berikutnya"* dalam keadaan nonaktif—tidak ada simulasi pengiriman pesan palsu.
-7. **Aksesibilitas warna & kontras:** Token warna mengikuti palet desain persis (`#1153ED`, `#03369D`, `#DFE9FF`, `#F2F4F7`, `#FFFFFF`, `#DBE1E8`, `#767A8C`, `#4B5666`, `#131415` serta warna semantik trust `#12805C`, `#3B7BD9`/`#2E68C2`, `#B7791F`, `#C73A32`). Untuk teks kecil di atas latar terang atau tinted badge kategori Waspada, digunakan turunan lebih gelap (`#4B5666` dan `#85550F`) agar memenuhi rasio kontras minimum WCAG AA 4,5:1.
+- **Preset Outline (`?outline=ink|fade|float`)**: Default `float` (border pudar + bayangan lembut + efek angkat hover). Preset disimpan di `sessionStorage` agar perbandingan visual lintas halaman tetap konsisten.
+- **Freemium Gratis vs Plus (`/paket`)**: Konfigurasi tunggal berada di `src/lib/plans.ts`. Masa coba Plus 7 hari berjalan langsung di browser via Zustand `persist` tanpa alur pembayaran dan otomatis kembali ke Gratis setelah melewati `trialEndsAt`.

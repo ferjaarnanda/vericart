@@ -10,6 +10,7 @@ interface LockedFeatureProps {
   title?: string;
   description?: string;
   ctaLabel?: string;
+  ctaHref?: string;
   compact?: boolean;
   className?: string;
 }
@@ -20,6 +21,7 @@ export function LockedFeature({
   title,
   description,
   ctaLabel = "Buka dengan Plus",
+  ctaHref = "/paket",
   compact = false,
   className = "",
 }: LockedFeatureProps) {
@@ -61,7 +63,7 @@ export function LockedFeature({
           </p>
         )}
         <Link
-          href="/paket"
+          href={ctaHref}
           className={`vc-btn-primary ${
             compact ? "min-h-[38px] px-4 text-[13px]" : "px-5 text-[14px]"
           }`}

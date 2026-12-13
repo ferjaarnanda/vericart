@@ -173,7 +173,7 @@ export function CustomScrollbar() {
   }
 
   const isExpanded = hovered || dragging;
-  const opacity = isExpanded || active ? 1 : 0.35;
+  const opacity = isExpanded || active ? 1 : 0.45;
 
   return (
     <div
@@ -201,11 +201,13 @@ export function CustomScrollbar() {
           transform: `translate3d(0, ${thumbTop}px, 0)`,
           opacity,
           width: isExpanded ? "10px" : "6px",
-          backgroundColor: "#1153ED",
-          border: "1.5px solid rgba(255, 255, 255, 0.85)",
+          backgroundColor: isExpanded
+            ? "rgba(255, 255, 255, 1)"
+            : "rgba(255, 255, 255, 0.92)",
+          border: "1px solid rgba(19, 20, 21, 0.35)",
           transition: dragging
             ? "none"
-            : "opacity 220ms ease, width 150ms ease",
+            : "opacity 220ms ease, width 150ms ease, background-color 150ms ease",
         }}
         className="pointer-events-auto ml-auto rounded-full cursor-grab active:cursor-grabbing select-none touch-none"
       />

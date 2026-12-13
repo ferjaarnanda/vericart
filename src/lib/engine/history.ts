@@ -64,7 +64,7 @@ export function historyScore(
       code: "HIGH_CANCELLATION",
       label: `Tingkat pembatalan tinggi (${store.cancellationRate}%)`,
       detail:
-        "Persentase pesanan dibatalkan jauh di atas rata-rata toko elektronik yang sehat (< 2%).",
+        "Persentase pesanan dibatalkan jauh di atas rata-rata toko daring yang sehat (< 2%).",
       severity: "risk",
       source: "history",
       metricValue: store.cancellationRate,

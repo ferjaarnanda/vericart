@@ -1,152 +1,127 @@
 "use client";
 
-import { useState } from "react";
-import { formatRupiah, MARKETPLACE_LABELS } from "@/lib/engine";
-import type { FeaturedCaseResponse } from "@/lib/providers";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Truck } from "lucide-react";
+import {
+  COURIER_LABELS,
+  computeTotalCost,
+  formatRatingId,
+  formatRupiah,
+  MARKETPLACE_LABELS,
+  type ComputedOffer,
+  type CourierType,
+} from "@/lib/engine";
 import { ReceiptBreakdown } from "@/components/ui/ReceiptBreakdown";
 
+const COURIERS: CourierType[] = ["hemat", "reguler", "next_day"];
+
 interface HeroComparisonCardProps {
-  featuredCase: FeaturedCaseResponse;
+  productName: string;
+  productSlug: string;
+  offerItem: ComputedOffer;
+  competingBestTotal: number;
+  competingStoreName: string;
 }
 
-export function HeroComparisonCard({ featuredCase }: HeroComparisonCardProps) {
-  const [compareTarget, setCompareTarget] = useState<"global" | "tokopedia">(
-    "global"
+export function HeroComparisonCard({
+  productName,
+  productSlug,
+  offerItem,
+  competingBestTotal,
+  competingStoreName,
+}: HeroComparisonCardProps) {
+  const [courier, setCourier] = useState<CourierType>("reguler");
+
+  const cost = useMemo(
+    () => computeTotalCost(offerItem.offer, courier),
+    [offerItem.offer, courier]
   );
 
-  const shopeeOffer =
-    featuredCase.offers.find((o) => o.offer.marketplace === "shopee") ??
-    featuredCase.offers[0];
-  const tokopediaOffer =
-    featuredCase.offers.find((o) => o.offer.marketplace === "tokopedia") ??
-    featuredCase.offers[1];
-  const globalOffer =
-    featuredCase.offers.find((o) => o.offer.marketplace === "global") ??
-    featuredCase.offers[2];
-
-  const rightOffer =
-    compareTarget === "global" ? globalOffer : tokopediaOffer;
-  const listedDiff =
-    shopeeOffer.cost.listedPrice - rightOffer.cost.listedPrice;
-  const totalDiff =
-    rightOffer.cost.totalPrice - shopeeOffer.cost.totalPrice;
+  const extraVsCompeting = cost.totalPrice - competingBestTotal;
 
   return (
     <div className="vc-panel p-6 sm:p-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1 min-w-0">
+      {/* Header + Courier Toggle */}
+      <div className="space-y-4">
+        <div className="space-y-1">
           <p className="text-[13px] font-normal text-vc-gray-dark">
-            Contoh perbandingan · Kasus utama
+            Contoh perhitungan biaya akhir · {MARKETPLACE_LABELS[offerItem.offer.marketplace]}
           </p>
           <p className="text-[18px] font-bold leading-snug text-vc-ink">
-            {featuredCase.name}
+            {productName}
+          </p>
+          <p className="text-[13px] font-normal text-vc-gray-dark">
+            {offerItem.store.name} · Rating{" "}
+            <span className="font-num">
+              {formatRatingId(offerItem.store.averageRating)}
+            </span>{" "}
+            · {offerItem.store.city}
           </p>
         </div>
 
-        <div
-          role="radiogroup"
-          aria-label="Bandingkan Shopee Mall dengan"
-          className="vc-control-outline inline-flex shrink-0 self-start items-center gap-0.5 rounded-full bg-vc-white/75 p-1"
-        >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={compareTarget === "global"}
-            onClick={() => setCompareTarget("global")}
-            className={`min-h-[34px] whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors cursor-pointer ${
-              compareTarget === "global"
-                ? "bg-vc-blue text-vc-white"
-                : "text-vc-ink hover:bg-vc-white"
-            }`}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-vc-ink">
+            <Truck size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span>Pilih kurir</span>
+          </span>
+          <div
+            role="radiogroup"
+            aria-label="Pilih kurir pengiriman pada struk contoh"
+            className="vc-control-outline inline-flex items-center gap-0.5 rounded-full bg-vc-white/75 p-1"
           >
-            Amazon Global
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={compareTarget === "tokopedia"}
-            onClick={() => setCompareTarget("tokopedia")}
-            className={`min-h-[34px] whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors cursor-pointer ${
-              compareTarget === "tokopedia"
-                ? "bg-vc-blue text-vc-white"
-                : "text-vc-ink hover:bg-vc-white"
-            }`}
-          >
-            Tokopedia
-          </button>
+            {COURIERS.map((c) => {
+              const active = courier === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setCourier(c)}
+                  className={`min-h-[34px] whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? "bg-vc-blue text-vc-white"
+                      : "text-vc-ink hover:bg-vc-white"
+                  }`}
+                >
+                  {COURIER_LABELS[c]}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Two Printed Receipts directly on the panel, separated by ink hairline */}
-      <div className="grid divide-y divide-vc-hairline border-y border-vc-hairline sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="min-w-0 py-5 sm:py-6 sm:pr-5 flex flex-col justify-between space-y-5">
-          <div className="space-y-1.5">
-            <p className="text-[12px] font-normal text-vc-gray-dark">
-              Total terendah · {MARKETPLACE_LABELS[shopeeOffer.marketplace]}
-            </p>
-            <p className="text-[15px] font-bold text-vc-ink">
-              {shopeeOffer.storeName}
-            </p>
-            <p className="text-[12px] font-normal text-vc-gray-dark">
-              {shopeeOffer.badge} · {shopeeOffer.city}
-            </p>
-          </div>
-
-          <ReceiptBreakdown cost={shopeeOffer.cost} highlightLowest compact />
-        </div>
-
-        <div className="min-w-0 py-5 sm:py-6 sm:pl-5 flex flex-col justify-between space-y-5">
-          <div className="space-y-1.5">
-            <p className="text-[12px] font-normal text-vc-gray-dark">
-              {compareTarget === "global"
-                ? "Etalase termurah"
-                : "Alternatif resmi"}{" "}
-              · {MARKETPLACE_LABELS[rightOffer.marketplace]}
-            </p>
-            <p className="text-[15px] font-bold text-vc-ink">
-              {rightOffer.storeName}
-            </p>
-            <p className="text-[12px] font-normal text-vc-gray-dark">
-              {rightOffer.badge} · {rightOffer.city}
-            </p>
-          </div>
-
-          <ReceiptBreakdown cost={rightOffer.cost} compact />
-        </div>
+      {/* ONE Printed Receipt directly on the panel */}
+      <div className="border-y border-vc-hairline py-5">
+        <ReceiptBreakdown cost={cost} highlightLowest />
       </div>
 
-      {/* Plain Ink Summary + Links */}
+      {/* Plain Ink Summary + Link */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[14px] font-normal text-vc-ink">
-          {listedDiff > 0 ? (
+          {extraVsCompeting > 0 ? (
             <>
-              Etalase{" "}
+              Total dengan {COURIER_LABELS[courier]} lebih mahal{" "}
               <span className="font-num font-medium">
-                {formatRupiah(listedDiff)}
+                {formatRupiah(extraVsCompeting)}
               </span>{" "}
-              lebih rendah, tetapi total bayar{" "}
-              <span className="font-num font-medium">
-                lebih mahal {formatRupiah(totalDiff)}
-              </span>
-              .
+              dari {competingStoreName} ({formatRupiah(competingBestTotal)}).
             </>
           ) : (
             <>
-              Shopee Mall lebih hemat{" "}
-              <span className="font-num font-medium">
-                {formatRupiah(totalDiff)}
-              </span>{" "}
-              termasuk ongkir.
+              Ganti kurir di atas untuk melihat perubahan ongkir dan total bayar
+              secara langsung.
             </>
           )}
         </p>
-        <a
-          href="#kasus-nyata"
+        <Link
+          href={`/produk/${productSlug}`}
           className="text-[14px] font-medium text-vc-blue hover:underline shrink-0"
         >
-          Lihat 3 toko
-        </a>
+          Lihat detail produk
+        </Link>
       </div>
     </div>
   );

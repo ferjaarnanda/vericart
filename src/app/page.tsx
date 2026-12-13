@@ -13,6 +13,7 @@ import { HeroComparisonCard } from "@/components/pages/HeroComparisonCard";
 import { ReceiptBreakdown } from "@/components/ui/ReceiptBreakdown";
 import { TrustScoreRing } from "@/components/ui/TrustScoreRing";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
+import { MemberHomeRedirect } from "@/components/auth/MemberHomeRedirect";
 
 const QUICK_CATEGORIES: Array<{ id: CategoryId; label: string }> = [
   { id: "bantalan-headphone", label: CATEGORY_LABELS["bantalan-headphone"] },
@@ -23,8 +24,8 @@ const QUICK_CATEGORIES: Array<{ id: CategoryId; label: string }> = [
 const STEPS = [
   {
     num: "01",
-    title: "Cari aksesori atau masukkan penawaranmu",
-    body: "Telusuri 18 produk aksesori elektronik di Shopee dan Tokopedia, atau masukkan dua penawaran dari toko mana saja lewat fitur Bandingkan Sendiri.",
+    title: "Cari produk yang ingin kamu beli",
+    body: "Telusuri produk di katalog dan bandingkan total bayarnya dari berbagai toko online serta toko global.",
   },
   {
     num: "02",
@@ -49,11 +50,11 @@ const FAQS = [
   },
   {
     q: "Apakah VeriCart gratis digunakan? Dari mana pemasukannya?",
-    a: "VeriCart dimulai dari paket Gratis (Rp0) untuk semua pembeli daring. Pemasukan berasal dari komisi afiliasi tautan pembelian, slot iklan terpisah untuk toko terverifikasi, serta paket Plus. Baik komisi afiliasi maupun iklan tidak pernah mengubah urutan harga total ataupun Trust Score.",
+    a: "VeriCart bisa langsung dicoba tanpa akun sebagai Tamu atau dengan akun Gratis (Rp0). Pemasukan berasal dari komisi afiliasi tautan pembelian, slot iklan terpisah untuk toko terverifikasi, serta paket Plus. Baik komisi afiliasi maupun iklan tidak pernah mengubah urutan harga total ataupun Trust Score.",
   },
   {
     q: "Apakah VeriCart meminta alamat pengiriman untuk menghitung ongkir?",
-    a: "Tidak. VeriCart tidak pernah meminta alamat rumah atau akun marketplace kamu. Di halaman produk dan Bandingkan Sendiri, kamu cukup mengetik angka ongkir atau voucher sesuai yang kamu lihat di aplikasi, dan total dihitung langsung di browser.",
+    a: "Tidak. VeriCart tidak pernah meminta alamat rumah atau akun marketplace kamu. Di halaman produk, kamu cukup memilih kurir atau mengubah angka ongkir serta voucher sesuai yang kamu lihat di aplikasi, dan total dihitung langsung di browser.",
   },
 ];
 
@@ -93,13 +94,14 @@ export default async function HomePage() {
 
   return (
     <div>
+      <MemberHomeRedirect />
       {/* 1. HERO DIRECTLY OVER FIXED WALLPAPER */}
       <section className="pt-[100px] pb-16 sm:pt-[124px] md:pt-[156px] md:pb-24">
         <div className="vc-container">
           <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 xl:gap-20 lg:items-center">
             <div className="lg:col-span-6 min-w-0">
               <p className="text-[14px] font-normal text-white/80">
-                Shopee, Tokopedia, dan toko global · Bandingkan biaya akhir sebelum checkout
+                Perbandingan lintas marketplace &amp; toko global · Cek biaya akhir sebelum checkout
               </p>
 
               <h1 className="mt-3 sm:mt-4 text-[34px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.1] tracking-[-0.02em] text-white">
@@ -115,8 +117,8 @@ export default async function HomePage() {
               <div className="mt-6 sm:mt-8">
                 <SearchBoxWithAutocomplete
                   variant="glass"
-                  buttonLabel="Bandingkan"
-                  placeholder="Cari bantalan XM5, antigores iPad, silikon..."
+                  buttonLabel="Cari"
+                  placeholder="Cari produk, mis. bantalan XM5, antigores iPad"
                 />
               </div>
 
@@ -130,18 +132,17 @@ export default async function HomePage() {
                     {cat.label}
                   </Link>
                 ))}
-                <Link
-                  href="/bandingkan"
-                  className="vc-control-lift inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-vc-blue-dark bg-vc-blue px-4 py-1.5 text-[13px] font-medium text-vc-white hover:bg-vc-blue-hover"
-                >
-                  <span>Bandingkan sendiri</span>
-                  <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
-                </Link>
               </div>
             </div>
 
             <div className="lg:col-span-6 min-w-0">
-              <HeroComparisonCard featuredCase={featuredCase} />
+              <HeroComparisonCard
+                productName={trapProduct.product.name}
+                productSlug={trapProduct.product.slug}
+                offerItem={trapCheapestListed}
+                competingBestTotal={trapBestTotal.cost.totalPrice}
+                competingStoreName={trapBestTotal.store.name}
+              />
             </div>
           </div>
         </div>
@@ -230,13 +231,6 @@ export default async function HomePage() {
                   harga sepenuhnya.
                 </p>
               </div>
-              <Link
-                href="/bandingkan?preset=sony-xm5"
-                className="vc-btn-secondary px-5 text-[14px] shrink-0"
-              >
-                <span>Uji angka ini di Bandingkan Sendiri</span>
-                <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
-              </Link>
             </div>
 
             <div className="grid divide-y divide-vc-hairline border-y border-vc-hairline lg:grid-cols-3 lg:divide-x lg:divide-y-0">
@@ -529,20 +523,20 @@ export default async function HomePage() {
                 Cek biaya akhir sebelum kamu checkout hari ini.
               </h2>
               <p className="text-[15px] font-normal leading-[1.6] text-vc-gray-dark">
-                Bandingkan 18 produk aksesori di Shopee dan Tokopedia secara gratis (Rp0), atau
-                hitung dua penawaran pilihanmu sendiri.
+                Telusuri produk dari berbagai toko online langsung tanpa akun, atau daftar gratis
+                untuk menyimpan favorit dan memantau penurunan harga.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link href="/cari" className="vc-btn-primary px-6 text-[14px]">
-                Mulai cari produk
+                Coba cari produk
               </Link>
               <Link
-                href="/bandingkan"
+                href="/daftar"
                 className="vc-btn-secondary px-6 text-[14px]"
               >
-                Bandingkan sendiri
+                Daftar gratis
               </Link>
             </div>
           </div>

@@ -1,7 +1,12 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import {
+  EMPTY_USER_DATA,
+  getBrowserStorage,
+  readUserData,
+  writeUserData,
+} from "@/lib/auth/storage";
 
 export type AlertChannel = "in_app" | "telegram" | "whatsapp";
 
@@ -12,6 +17,8 @@ export interface PriceAlert {
   categoryLabel: string;
   targetPrice: number;
   savedBestTotal: number;
+  previousBestTotal?: number;
+  lastCheckedAt?: string;
   channel: AlertChannel;
   createdAt: string;
 }
@@ -27,10 +34,12 @@ export interface PriceDifferenceReport {
 }
 
 interface VeriCartState {
+  activeUserId: string | null;
   favorites: string[]; // product slugs
   alerts: PriceAlert[];
   priceReports: PriceDifferenceReport[];
   hydrated: boolean;
+  loadForUser: (userId: string | null) => void;
   setHydrated: (hydrated: boolean) => void;
   toggleFavorite: (slug: string) => void;
   isFavorite: (slug: string) => boolean;
@@ -43,91 +52,163 @@ interface VeriCartState {
   ) => void;
 }
 
-export const useVeriCartStore = create<VeriCartState>()(
-  persist(
-    (set, get) => ({
-      favorites: [],
-      alerts: [],
-      priceReports: [],
-      hydrated: false,
-      setHydrated: (hydrated) => set({ hydrated }),
-      toggleFavorite: (slug) =>
-        set((state) => {
-          const exists = state.favorites.includes(slug);
-          return {
-            favorites: exists
-              ? state.favorites.filter((item) => item !== slug)
-              : [...state.favorites, slug],
-          };
-        }),
-      isFavorite: (slug) => get().favorites.includes(slug),
-      addOrUpdateAlert: (incoming) =>
-        set((state) => {
-          const existing = state.alerts.find(
-            (item) => item.productSlug === incoming.productSlug
-          );
-          if (existing) {
-            return {
-              alerts: state.alerts.map((item) =>
-                item.productSlug === incoming.productSlug
-                  ? {
-                      ...item,
-                      targetPrice: incoming.targetPrice,
-                      savedBestTotal: incoming.savedBestTotal,
-                      channel: incoming.channel,
-                    }
-                  : item
-              ),
-            };
-          }
-          const created: PriceAlert = {
-            ...incoming,
-            id: `alert-${incoming.productSlug}`,
-            createdAt: new Date().toISOString(),
-          };
-          return { alerts: [created, ...state.alerts] };
-        }),
-      removeAlert: (productSlug) =>
-        set((state) => ({
-          alerts: state.alerts.filter((item) => item.productSlug !== productSlug),
-        })),
-      updateTargetPrice: (productSlug, targetPrice) =>
-        set((state) => ({
-          alerts: state.alerts.map((item) =>
-            item.productSlug === productSlug ? { ...item, targetPrice } : item
-          ),
-        })),
-      syncAlertTotals: (totalsBySlug) =>
-        set((state) => ({
-          alerts: state.alerts.map((item) => {
-            const nextTotal = totalsBySlug[item.productSlug];
-            return typeof nextTotal === "number"
-              ? { ...item, savedBestTotal: nextTotal }
-              : item;
-          }),
-        })),
-      addPriceReport: (incoming) =>
-        set((state) => ({
-          priceReports: [
-            {
-              ...incoming,
-              id: `rep-${incoming.offerId}-${Date.now()}`,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.priceReports,
-          ],
-        })),
-    }),
-    {
-      name: "vericart-storage-v2",
-      partialize: (state) => ({
-        favorites: state.favorites,
+function persistIfMember(
+  userId: string | null,
+  next: {
+    favorites: string[];
+    alerts: PriceAlert[];
+    priceReports: PriceDifferenceReport[];
+  }
+) {
+  if (!userId) return;
+  writeUserData(getBrowserStorage(), userId, next);
+}
+
+export const useVeriCartStore = create<VeriCartState>()((set, get) => ({
+  activeUserId: null,
+  favorites: [],
+  alerts: [],
+  priceReports: [],
+  hydrated: false,
+  setHydrated: (hydrated) => set({ hydrated }),
+  loadForUser: (userId) => {
+    if (!userId) {
+      set({
+        activeUserId: null,
+        ...EMPTY_USER_DATA,
+        hydrated: true,
+      });
+      return;
+    }
+    const loaded = readUserData(getBrowserStorage(), userId);
+    set({
+      activeUserId: userId,
+      favorites: loaded.favorites,
+      alerts: loaded.alerts,
+      priceReports: loaded.priceReports,
+      hydrated: true,
+    });
+  },
+  toggleFavorite: (slug) =>
+    set((state) => {
+      if (!state.activeUserId) return state;
+      const exists = state.favorites.includes(slug);
+      const favorites = exists
+        ? state.favorites.filter((item) => item !== slug)
+        : [...state.favorites, slug];
+      persistIfMember(state.activeUserId, {
+        favorites,
         alerts: state.alerts,
         priceReports: state.priceReports,
-      }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
-      },
-    }
-  )
-);
+      });
+      return { favorites };
+    }),
+  isFavorite: (slug) => get().favorites.includes(slug),
+  addOrUpdateAlert: (incoming) =>
+    set((state) => {
+      if (!state.activeUserId) return state;
+      const nowIso = new Date().toISOString();
+      const existing = state.alerts.find(
+        (item) => item.productSlug === incoming.productSlug
+      );
+      const alerts = existing
+        ? state.alerts.map((item) =>
+            item.productSlug === incoming.productSlug
+              ? {
+                  ...item,
+                  targetPrice: incoming.targetPrice,
+                  previousBestTotal:
+                    item.savedBestTotal !== incoming.savedBestTotal
+                      ? item.savedBestTotal
+                      : item.previousBestTotal,
+                  savedBestTotal: incoming.savedBestTotal,
+                  lastCheckedAt: nowIso,
+                  channel: incoming.channel,
+                }
+              : item
+          )
+        : [
+            {
+              ...incoming,
+              id: `alert-${incoming.productSlug}`,
+              lastCheckedAt: nowIso,
+              createdAt: nowIso,
+            },
+            ...state.alerts,
+          ];
+      persistIfMember(state.activeUserId, {
+        favorites: state.favorites,
+        alerts,
+        priceReports: state.priceReports,
+      });
+      return { alerts };
+    }),
+  removeAlert: (productSlug) =>
+    set((state) => {
+      if (!state.activeUserId) return state;
+      const alerts = state.alerts.filter(
+        (item) => item.productSlug !== productSlug
+      );
+      persistIfMember(state.activeUserId, {
+        favorites: state.favorites,
+        alerts,
+        priceReports: state.priceReports,
+      });
+      return { alerts };
+    }),
+  updateTargetPrice: (productSlug, targetPrice) =>
+    set((state) => {
+      if (!state.activeUserId) return state;
+      const alerts = state.alerts.map((item) =>
+        item.productSlug === productSlug ? { ...item, targetPrice } : item
+      );
+      persistIfMember(state.activeUserId, {
+        favorites: state.favorites,
+        alerts,
+        priceReports: state.priceReports,
+      });
+      return { alerts };
+    }),
+  syncAlertTotals: (totalsBySlug) =>
+    set((state) => {
+      if (!state.activeUserId) return state;
+      const nowIso = new Date().toISOString();
+      const alerts = state.alerts.map((item) => {
+        const nextTotal = totalsBySlug[item.productSlug];
+        if (typeof nextTotal !== "number") return item;
+        const previousBestTotal =
+          nextTotal !== item.savedBestTotal
+            ? item.savedBestTotal
+            : item.previousBestTotal;
+        return {
+          ...item,
+          previousBestTotal,
+          savedBestTotal: nextTotal,
+          lastCheckedAt: nowIso,
+        };
+      });
+      persistIfMember(state.activeUserId, {
+        favorites: state.favorites,
+        alerts,
+        priceReports: state.priceReports,
+      });
+      return { alerts };
+    }),
+  addPriceReport: (incoming) =>
+    set((state) => {
+      const priceReports = [
+        {
+          ...incoming,
+          id: `rep-${incoming.offerId}-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+        },
+        ...state.priceReports,
+      ];
+      persistIfMember(state.activeUserId, {
+        favorites: state.favorites,
+        alerts: state.alerts,
+        priceReports,
+      });
+      return { priceReports };
+    }),
+}));

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
   return {
     title: `${detail.product.name} — Bandingkan Total Bayar`,
-    description: `Bandingkan total bayar ${detail.product.name} di Shopee dan Tokopedia lengkap dengan ongkir, biaya layanan, voucher, riwayat harga 30 hari, dan Trust Score toko.`,
+    description: `Bandingkan total bayar ${detail.product.name} dari berbagai toko online lengkap dengan ongkir, biaya layanan, voucher, riwayat harga, dan Trust Score toko.`,
   };
 }
 

@@ -1278,12 +1278,12 @@ function generateReviewsForStore(store: StoreRecord): ReviewRecord[] {
   const storeOffers = OFFERS.filter((o) => o.storeId === store.id);
   const snippets = storeOffers.map((o) => {
     const prod = PRODUCTS.find((p) => p.slug === o.productSlug);
-    return prod ? prod.name : "Aksesori Elektronik";
+    return prod ? prod.name : "Produk Katalog";
   });
   const pickSnippet = () =>
     snippets.length > 0
       ? snippets[Math.floor(rng() * snippets.length)]
-      : "Aksesori Elektronik";
+      : "Produk Katalog";
   const pickAuthor = (idx: number) =>
     `${AUTHOR_PREFIXES[idx % AUTHOR_PREFIXES.length]}${idx}`;
 

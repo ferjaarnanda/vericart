@@ -6,7 +6,7 @@ import { PantauanClient } from "@/components/pages/PantauanClient";
 export const metadata: Metadata = {
   title: "Pantauan Harga & Favorit",
   description:
-    "Pantau target total bayar produk elektronik pilihan kamu dan simpan daftar favorit langsung di browser.",
+    "Pantau target total bayar produk pilihan kamu dan simpan daftar favorit langsung di browser.",
 };
 
 export default async function PantauanPage() {

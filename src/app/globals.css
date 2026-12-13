@@ -331,6 +331,41 @@ body {
   }
 }
 
+/* Native <dialog> modal scroll containment (prevent-page-scroll-under-modal-dialog) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(3, 30, 90, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* Centered glass modal dialog — scope display to [open] so closed dialog stays hidden */
+dialog.vc-modal-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(460px, calc(100dvw - 32px));
+  max-width: calc(100dvw - 32px);
+  border: 1px solid var(--vc-panel-border);
+  border-radius: 28px;
+  background-color: #ffffff;
+  color: var(--vc-ink);
+  box-shadow: var(--vc-panel-shadow);
+  overflow: visible;
+}
+
+@supports (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px)) {
+  dialog.vc-modal-dialog {
+    background-color: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    backdrop-filter: blur(24px) saturate(140%);
+  }
+}
+
 /* Native <dialog> mobile navigation drawer */
 dialog.vc-mobile-drawer {
   inset: 0;

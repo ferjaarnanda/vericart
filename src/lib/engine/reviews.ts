@@ -306,7 +306,7 @@ export function reviewPatternAnalysis(reviews: ReviewRecord[]): ReviewAnalysisRe
     flags.push({
       code: "EXTREME_RATING_SKEW",
       label: `Distribusi rating terlalu seragam (${pct}% bintang 5)`,
-      detail: `Hampir seluruh ulasan bernilai bintang 5 dengan porsi bintang 2–3 hanya ${Math.round(lowMidShare * 100)}%, tidak lazim untuk toko elektronik organik.`,
+      detail: `Hampir seluruh ulasan bernilai bintang 5 dengan porsi bintang 2–3 hanya ${Math.round(lowMidShare * 100)}%, tidak lazim untuk toko daring organik.`,
       severity: "warn",
       source: "consistency",
       metricValue: pct,

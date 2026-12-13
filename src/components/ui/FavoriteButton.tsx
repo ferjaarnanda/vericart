@@ -1,7 +1,9 @@
 "use client";
 
 import { Heart } from "lucide-react";
+import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useVeriCartStore } from "@/lib/store/useVeriCartStore";
+import { useGuestPromptStore } from "@/lib/store/useGuestPromptStore";
 
 interface FavoriteButtonProps {
   productSlug: string;
@@ -16,11 +18,13 @@ export function FavoriteButton({
   showLabel = false,
   className = "",
 }: FavoriteButtonProps) {
+  const user = useAuthStore((s) => s.user);
   const hydrated = useVeriCartStore((s) => s.hydrated);
   const favorites = useVeriCartStore((s) => s.favorites);
   const toggleFavorite = useVeriCartStore((s) => s.toggleFavorite);
+  const openGuestPrompt = useGuestPromptStore((s) => s.openPrompt);
 
-  const isFav = hydrated && favorites.includes(productSlug);
+  const isFav = Boolean(user) && hydrated && favorites.includes(productSlug);
 
   return (
     <button
@@ -28,6 +32,10 @@ export function FavoriteButton({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!user) {
+          openGuestPrompt();
+          return;
+        }
         toggleFavorite(productSlug);
       }}
       aria-pressed={isFav}

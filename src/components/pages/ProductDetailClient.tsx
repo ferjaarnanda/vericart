@@ -17,9 +17,11 @@ import {
 import type { ProductDetailResponse } from "@/lib/providers";
 import { canAddPriceWatch } from "@/lib/plans";
 import { usePlan } from "@/lib/store/usePlanStore";
+import { useGuestPromptStore } from "@/lib/store/useGuestPromptStore";
 import {
   useVeriCartStore,
   type AlertChannel,
+  type PriceAlert,
 } from "@/lib/store/useVeriCartStore";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
 import { FavoriteButton } from "@/components/ui/FavoriteButton";
@@ -28,6 +30,7 @@ import { PriceHistoryChart } from "@/components/ui/PriceHistoryChart";
 import { LockedFeature } from "@/components/ui/LockedFeature";
 
 const COURIERS: CourierType[] = ["reguler", "hemat", "next_day"];
+const EMPTY_ALERTS: PriceAlert[] = [];
 
 interface ProductDetailClientProps {
   initialDetail: ProductDetailResponse;
@@ -50,7 +53,8 @@ export function ProductDetailClient({
 }: ProductDetailClientProps) {
   const { product, globalOffer } = initialDetail;
   const {
-    plan,
+    accessLevel,
+    isGuest,
     isPlus,
     hydrated: planHydrated,
     can,
@@ -59,13 +63,14 @@ export function ProductDetailClient({
     checkedSlugsToday,
     recordProductCheck,
   } = usePlan();
+  const openGuestPrompt = useGuestPromptStore((s) => s.openPrompt);
 
   const canGlobal = can("global_marketplace");
 
   useEffect(() => {
     if (!planHydrated) return;
     recordProductCheck(product.slug);
-  }, [planHydrated, isPlus, product.slug, recordProductCheck]);
+  }, [planHydrated, accessLevel, product.slug, recordProductCheck]);
 
   const checkAllowed =
     !planHydrated ||
@@ -206,14 +211,14 @@ export function ProductDetailClient({
   const targetErrorId = useId();
   const tableCaptionId = useId();
 
-  const alerts = useVeriCartStore((state) =>
-    state.hydrated ? state.alerts : []
-  );
+  const alertsHydrated = useVeriCartStore((state) => state.hydrated);
+  const rawAlerts = useVeriCartStore((state) => state.alerts);
+  const alerts = alertsHydrated ? rawAlerts : EMPTY_ALERTS;
   const existingAlert = alerts.find((a) => a.productSlug === product.slug);
   const addOrUpdateAlert = useVeriCartStore((s) => s.addOrUpdateAlert);
 
   const canSaveNewWatch = canAddPriceWatch(
-    plan,
+    accessLevel,
     alerts.length,
     Boolean(existingAlert)
   );
@@ -634,13 +639,24 @@ export function ProductDetailClient({
               productName={product.name}
               showLabel
             />
-            <a
-              href="#pantau-harga"
-              className="vc-btn-secondary px-5 text-[14px]"
-            >
-              <Bell size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Pantau harga</span>
-            </a>
+            {isGuest ? (
+              <button
+                type="button"
+                onClick={() => openGuestPrompt(`/produk/${product.slug}`)}
+                className="vc-btn-secondary px-5 text-[14px]"
+              >
+                <Bell size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Pantau harga</span>
+              </button>
+            ) : (
+              <a
+                href="#pantau-harga"
+                className="vc-btn-secondary px-5 text-[14px]"
+              >
+                <Bell size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Pantau harga</span>
+              </a>
+            )}
           </div>
         </div>
       </header>
@@ -759,15 +775,25 @@ export function ProductDetailClient({
               Batas cek hari ini sudah habis
             </h2>
             <p className="text-[14px] font-normal text-vc-gray-dark">
-              Kamu sudah membuka 10 produk berbeda hari ini di paket Gratis.
-              Produk yang sudah dibuka hari ini tetap bisa dilihat kembali, atau
-              aktifkan Plus untuk cek tanpa batas.
+              {isGuest
+                ? `Kamu sudah membuka ${limits.dailyProductCheckLimit} produk berbeda hari ini sebagai Tamu. Daftar gratis untuk kuota 10 produk/hari, atau aktifkan Plus tanpa batas.`
+                : `Kamu sudah membuka ${limits.dailyProductCheckLimit} produk berbeda hari ini di paket Gratis. Produk yang sudah dibuka hari ini tetap bisa dilihat kembali, atau aktifkan Plus untuk cek tanpa batas.`}
             </p>
           </div>
           <LockedFeature
             locked
             title="Batas cek hari ini sudah habis"
-            description="Buka perbandingan semua toko tanpa batas harian dengan Plus."
+            description={
+              isGuest
+                ? "Buat akun gratis untuk kuota 10 produk/hari dan simpan favoritmu."
+                : "Buka perbandingan semua toko tanpa batas harian dengan Plus."
+            }
+            ctaLabel={isGuest ? "Daftar gratis" : "Buka dengan Plus"}
+            ctaHref={
+              isGuest
+                ? `/daftar?next=${encodeURIComponent(`/produk/${product.slug}`)}`
+                : "/paket"
+            }
             className="rounded-[20px]"
           >
             <div className="grid gap-6 md:grid-cols-2 py-2">
@@ -905,123 +931,191 @@ export function ProductDetailClient({
             </div>
           )}
 
-          {/* Summary Table inside Dense Frosted Panel */}
+          {/* Summary Table inside Dense Frosted Panel (table on lg+, stacked rows <lg so zero overflow) */}
           <div
-            tabIndex={0}
             role="region"
             aria-labelledby={tableCaptionId}
-            className="vc-table-wrapper vc-panel-dense"
+            className="vc-panel-dense overflow-hidden"
           >
-            <table className="w-full min-w-[580px] border-collapse text-left text-[13px] lg:text-[14px]">
-              <caption
-                id={tableCaptionId}
-                className="border-b border-vc-hairline px-5 py-4 text-left text-[15px] font-bold text-vc-ink lg:px-6"
+            <div
+              id={tableCaptionId}
+              className="border-b border-vc-hairline px-5 py-4 text-[15px] font-bold text-vc-ink lg:px-6"
+            >
+              Ringkasan perbandingan komponen biaya ({COURIER_LABELS[courier]})
+            </div>
+
+            <div className="hidden lg:block">
+              <table
+                aria-labelledby={tableCaptionId}
+                className="w-full border-collapse text-left text-[14px]"
               >
-                Ringkasan perbandingan komponen biaya ({COURIER_LABELS[courier]})
-              </caption>
-              <thead className="border-b border-vc-hairline text-[12px] lg:text-[13px] text-vc-gray-dark">
-                <tr>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 font-medium lg:px-6 lg:py-3.5"
-                  >
-                    Toko
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-3 text-right font-medium lg:px-5 lg:py-3.5"
-                  >
-                    Etalase
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-3 text-right font-medium lg:px-5 lg:py-3.5"
-                  >
-                    Ongkir
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-3 text-right font-medium lg:px-5 lg:py-3.5"
-                  >
-                    Layanan / Impor
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-3 text-right font-medium lg:px-5 lg:py-3.5"
-                  >
-                    Voucher
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-3 text-right font-medium lg:px-5 lg:py-3.5"
-                  >
-                    Total Bayar
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 font-medium lg:px-6 lg:py-3.5"
-                  >
-                    Trust Score
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-vc-hairline">
-                {computedOffers.map((item) => (
-                  <tr key={item.offer.id}>
-                    <th
-                      scope="row"
-                      className="px-4 py-3 font-medium text-vc-ink lg:px-6 lg:py-3.5"
-                    >
+                <thead className="border-b border-vc-hairline text-[13px] text-vc-gray-dark">
+                  <tr>
+                    <th scope="col" className="px-6 py-3.5 font-medium">
+                      Toko
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-right font-medium">
+                      Etalase
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-right font-medium">
+                      Ongkir
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-right font-medium">
+                      Layanan / Impor
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-right font-medium">
+                      Voucher
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-right font-medium">
+                      Total Bayar
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 font-medium">
+                      Trust Score
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-vc-hairline">
+                  {computedOffers.map((item) => (
+                    <tr key={item.offer.id}>
+                      <th
+                        scope="row"
+                        className="px-6 py-3.5 font-medium text-vc-ink"
+                      >
+                        {item.offer.marketplace === "global" ? (
+                          <span>{item.store.name}</span>
+                        ) : (
+                          <Link
+                            href={`/toko/${item.store.id}`}
+                            className="hover:text-vc-blue"
+                          >
+                            {item.store.name}
+                          </Link>
+                        )}
+                        <span className="block text-[12px] font-normal text-vc-gray-dark">
+                          {MARKETPLACE_LABELS[item.offer.marketplace]} · Dicek{" "}
+                          {formatFullDateId(item.offer.checkedAt ?? "2026-12-12")}
+                        </span>
+                      </th>
+                      <td className="font-num px-4 py-3.5 text-right font-normal text-vc-gray-dark whitespace-nowrap">
+                        {formatRupiah(item.cost.listedPrice)}
+                      </td>
+                      <td className="font-num px-4 py-3.5 text-right font-normal text-vc-gray-dark whitespace-nowrap">
+                        {item.cost.netShipping === 0
+                          ? "Rp0"
+                          : formatRupiah(item.cost.netShipping)}
+                      </td>
+                      <td className="font-num px-4 py-3.5 text-right font-normal text-vc-gray-dark whitespace-nowrap">
+                        {formatRupiah(item.cost.serviceFee + item.cost.importFee)}
+                      </td>
+                      <td className="font-num px-4 py-3.5 text-right font-normal text-vc-gray-dark whitespace-nowrap">
+                        {item.cost.voucherDiscount > 0
+                          ? `-${formatRupiah(item.cost.voucherDiscount)}`
+                          : "Rp0"}
+                      </td>
+                      <td className="font-num px-4 py-3.5 text-right font-bold text-vc-ink whitespace-nowrap">
+                        {formatRupiah(item.cost.totalPrice)}
+                        {item.cost.isProvisional && (
+                          <span className="block text-[11px] font-normal text-vc-gray-dark">
+                            Total sementara
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-3.5 whitespace-nowrap">
+                        <TrustScoreBadge
+                          score={item.store.trustScore}
+                          band={item.store.trustBand}
+                          bandLabel={item.store.trustBandLabel}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="divide-y divide-vc-hairline lg:hidden">
+              {computedOffers.map((item) => (
+                <li key={item.offer.id} className="p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
                       {item.offer.marketplace === "global" ? (
-                        <span>{item.store.name}</span>
+                        <p className="text-[15px] font-bold text-vc-ink">
+                          {item.store.name}
+                        </p>
                       ) : (
                         <Link
                           href={`/toko/${item.store.id}`}
-                          className="hover:text-vc-blue"
+                          className="text-[15px] font-bold text-vc-ink hover:text-vc-blue"
                         >
                           {item.store.name}
                         </Link>
                       )}
-                      <span className="block text-[12px] font-normal text-vc-gray-dark">
+                      <p className="text-[12px] font-normal text-vc-gray-dark">
                         {MARKETPLACE_LABELS[item.offer.marketplace]} · Dicek{" "}
                         {formatFullDateId(item.offer.checkedAt ?? "2026-12-12")}
-                      </span>
-                    </th>
-                    <td className="font-num px-3 py-3 text-right font-normal text-vc-gray-dark whitespace-nowrap lg:px-5 lg:py-3.5">
-                      {formatRupiah(item.cost.listedPrice)}
-                    </td>
-                    <td className="font-num px-3 py-3 text-right font-normal text-vc-gray-dark whitespace-nowrap lg:px-5 lg:py-3.5">
-                      {item.cost.netShipping === 0
-                        ? "Rp0"
-                        : formatRupiah(item.cost.netShipping)}
-                    </td>
-                    <td className="font-num px-3 py-3 text-right font-normal text-vc-gray-dark whitespace-nowrap lg:px-5 lg:py-3.5">
-                      {formatRupiah(item.cost.serviceFee + item.cost.importFee)}
-                    </td>
-                    <td className="font-num px-3 py-3 text-right font-normal text-vc-gray-dark whitespace-nowrap lg:px-5 lg:py-3.5">
-                      {item.cost.voucherDiscount > 0
-                        ? `-${formatRupiah(item.cost.voucherDiscount)}`
-                        : "Rp0"}
-                    </td>
-                    <td className="font-num px-3 py-3 text-right font-bold text-vc-ink whitespace-nowrap lg:px-5 lg:py-3.5">
-                      {formatRupiah(item.cost.totalPrice)}
-                      {item.cost.isProvisional && (
-                        <span className="block text-[11px] font-normal text-vc-gray-dark">
-                          Total sementara
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap lg:px-6 lg:py-3.5">
-                      <TrustScoreBadge
-                        score={item.store.trustScore}
-                        band={item.store.trustBand}
-                        bandLabel={item.store.trustBandLabel}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      </p>
+                    </div>
+                    <TrustScoreBadge
+                      score={item.store.trustScore}
+                      band={item.store.trustBand}
+                      bandLabel={item.store.trustBandLabel}
+                    />
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-vc-hairline pt-3 text-[13px] sm:grid-cols-5">
+                    <div>
+                      <dt className="text-[11px] font-normal text-vc-gray-dark">
+                        Etalase
+                      </dt>
+                      <dd className="font-num font-medium text-vc-ink">
+                        {formatRupiah(item.cost.listedPrice)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] font-normal text-vc-gray-dark">
+                        Ongkir
+                      </dt>
+                      <dd className="font-num font-medium text-vc-ink">
+                        {item.cost.netShipping === 0
+                          ? "Rp0"
+                          : formatRupiah(item.cost.netShipping)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] font-normal text-vc-gray-dark">
+                        Layanan / Impor
+                      </dt>
+                      <dd className="font-num font-medium text-vc-ink">
+                        {formatRupiah(item.cost.serviceFee + item.cost.importFee)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] font-normal text-vc-gray-dark">
+                        Voucher
+                      </dt>
+                      <dd className="font-num font-medium text-vc-ink">
+                        {item.cost.voucherDiscount > 0
+                          ? `-${formatRupiah(item.cost.voucherDiscount)}`
+                          : "Rp0"}
+                      </dd>
+                    </div>
+                    <div className="col-span-2 sm:col-span-1">
+                      <dt className="text-[11px] font-normal text-vc-gray-dark">
+                        Total Bayar
+                      </dt>
+                      <dd className="font-num font-bold text-vc-ink">
+                        {formatRupiah(item.cost.totalPrice)}
+                        {item.cost.isProvisional && (
+                          <span className="block text-[11px] font-normal text-vc-gray-dark">
+                            Total sementara
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}
@@ -1090,9 +1184,11 @@ export function ProductDetailClient({
               >
                 Pantau harga
               </h2>
-              <span className="font-num text-[12px] font-normal text-vc-gray-dark">
-                {alerts.length}/{limits.maxWatches} produk
-              </span>
+              {!isGuest && (
+                <span className="font-num text-[12px] font-normal text-vc-gray-dark">
+                  {alerts.length}/{limits.maxWatches} produk
+                </span>
+              )}
             </div>
             <p className="text-[14px] font-normal leading-[1.6] text-vc-gray-dark">
               Tetapkan target total bayar kamu. Setiap kali membuka halaman
@@ -1101,12 +1197,28 @@ export function ProductDetailClient({
             </p>
           </div>
 
-          <LockedFeature
-            locked={!canSaveNewWatch || watchCapBlocked}
-            title={`Batas ${limits.maxWatches} pantauan Gratis sudah tercapai`}
-            description="Aktifkan Plus untuk memantau hingga 20 produk sekaligus."
-            className="rounded-[18px]"
-          >
+          {isGuest ? (
+            <div className="border-t border-vc-hairline pt-5 space-y-4">
+              <p className="text-[14px] font-normal leading-[1.6] text-vc-ink">
+                Masuk untuk menyimpan target harga dan menerima notifikasi saat
+                total bayar turun.
+              </p>
+              <button
+                type="button"
+                onClick={() => openGuestPrompt(`/produk/${product.slug}`)}
+                className="vc-btn-primary w-full px-5 text-[14px]"
+              >
+                <Bell size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>Pantau harga produk ini</span>
+              </button>
+            </div>
+          ) : (
+            <LockedFeature
+              locked={!canSaveNewWatch || watchCapBlocked}
+              title={`Batas ${limits.maxWatches} pantauan Gratis sudah tercapai`}
+              description="Aktifkan Plus untuk memantau hingga 20 produk sekaligus."
+              className="rounded-[18px]"
+            >
             <form onSubmit={handleSaveAlert} noValidate className="space-y-5">
               <div className="space-y-2">
                 <label
@@ -1229,7 +1341,8 @@ export function ProductDetailClient({
                 </span>
               </button>
             </form>
-          </LockedFeature>
+            </LockedFeature>
+          )}
 
           {savedNotice && (
             <div

@@ -8,6 +8,7 @@ import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { CustomScrollbar } from "@/components/layout/CustomScrollbar";
 import { OutlinePresetSync } from "@/components/layout/OutlinePresetSync";
+import { AuthBootstrap } from "@/components/auth/AuthBootstrap";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -29,10 +30,10 @@ export const metadata: Metadata = {
   applicationName: "VeriCart",
   keywords: [
     "VeriCart",
-    "perbandingan harga Shopee Tokopedia",
+    "perbandingan harga marketplace",
     "biaya akhir belanja",
     "penilai reputasi toko daring",
-    "belanja elektronik daring",
+    "belanja daring",
   ],
   icons: {
     icon: [
@@ -89,6 +90,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <OutlinePresetSync />
         </Suspense>
+        <AuthBootstrap />
         {/* Single fixed wallpaper layer behind every page & footer */}
         <div
           aria-hidden="true"

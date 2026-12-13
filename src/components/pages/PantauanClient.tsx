@@ -18,9 +18,15 @@ import { useVeriCartStore } from "@/lib/store/useVeriCartStore";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
 import { FavoriteButton } from "@/components/ui/FavoriteButton";
 import { LockedFeature } from "@/components/ui/LockedFeature";
+import { RequireAuth } from "@/components/auth/RequireAuth";
+import {
+  CatalogCombobox,
+  type CatalogComboboxItem,
+} from "@/components/ui/CatalogCombobox";
 
 interface PantauanClientProps {
   initialCatalog: SearchProductResult[];
+  defaultTab?: "pantauan" | "favorit";
 }
 
 function formatNowTime(): string {
@@ -30,14 +36,22 @@ function formatNowTime(): string {
   });
 }
 
-export function PantauanClient({ initialCatalog }: PantauanClientProps) {
+function PantauanContent({
+  initialCatalog,
+  defaultTab = "pantauan",
+}: PantauanClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const { plan, config, isPlus, trialEndsAt, limits } = usePlan();
 
+  const tabQuery = searchParams.get("tab");
   const activeTab: "pantauan" | "favorit" =
-    searchParams.get("tab") === "favorit" ? "favorit" : "pantauan";
+    tabQuery === "favorit"
+      ? "favorit"
+      : tabQuery === "pantauan"
+        ? "pantauan"
+        : defaultTab;
   const [catalogMap, setCatalogMap] = useState<
     Record<string, SearchProductResult>
   >(() =>
@@ -133,7 +147,9 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
   }, [hydrated, syncAlertTotals]);
 
   const switchTab = (tab: "pantauan" | "favorit") => {
-    router.replace(`/pantauan?tab=${tab}`, { scroll: false });
+    router.replace(tab === "favorit" ? "/favorit" : "/pantauan", {
+      scroll: false,
+    });
   };
 
   const sortedAlerts = useMemo(() => {
@@ -173,6 +189,17 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
     const watchedSet = new Set(alerts.map((a) => a.productSlug));
     return initialCatalog.filter((item) => !watchedSet.has(item.product.slug));
   }, [alerts, initialCatalog]);
+
+  const unwatchedComboboxItems = useMemo<CatalogComboboxItem[]>(
+    () =>
+      unwatchedCatalog.map((item) => ({
+        id: item.product.slug,
+        label: item.product.name,
+        group: item.product.categoryLabel,
+        priceLabel: formatRupiah(item.bestOffer.cost.totalPrice),
+      })),
+    [unwatchedCatalog]
+  );
 
   const effectiveQuickSlug = useMemo(() => {
     if (unwatchedCatalog.some((c) => c.product.slug === quickSlug)) {
@@ -674,30 +701,22 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
                       >
                         <form
                           onSubmit={handleQuickAddSubmit}
-                          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+                          className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center min-w-0"
                         >
-                          <label htmlFor="quick-watch-select" className="visually-hidden">
-                            Pilih produk untuk dipantau
-                          </label>
-                          <select
-                            id="quick-watch-select"
-                            value={effectiveQuickSlug}
-                            onChange={(e) => setQuickSlug(e.target.value)}
-                            className="vc-input min-h-[44px] flex-1 px-4 text-[14px] font-normal"
-                          >
-                            {unwatchedCatalog.map((item) => (
-                              <option
-                                key={item.product.slug}
-                                value={item.product.slug}
-                              >
-                                {item.product.name} (
-                                {formatRupiah(item.bestOffer.cost.totalPrice)})
-                              </option>
-                            ))}
-                          </select>
+                          <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:basis-[220px]">
+                            <CatalogCombobox
+                              items={unwatchedComboboxItems}
+                              selectedId={effectiveQuickSlug}
+                              onSelect={(item) => setQuickSlug(item.id)}
+                              label="Pilih produk untuk dipantau"
+                              placeholder="Cari produk di katalog..."
+                              grouped
+                              hideLabel
+                            />
+                          </div>
                           <button
                             type="submit"
-                            className="vc-btn-primary px-5 text-[14px] shrink-0"
+                            className="vc-btn-primary px-5 text-[14px] shrink-0 w-full sm:w-auto"
                           >
                             <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
                             <span>Tambah pantauan</span>
@@ -891,5 +910,13 @@ export function PantauanClient({ initialCatalog }: PantauanClientProps) {
         )}
       </div>
     </div>
+  );
+}
+
+export function PantauanClient(props: PantauanClientProps) {
+  return (
+    <RequireAuth>
+      <PantauanContent {...props} />
+    </RequireAuth>
   );
 }

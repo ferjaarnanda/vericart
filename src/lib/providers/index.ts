@@ -5,7 +5,7 @@ let providerInstance: MarketplaceProvider | null = null;
 
 /**
  * Single integration seam for swapping MockProvider with a real
- * Shopee/Tokopedia affiliate API or external FastAPI backend later.
+ * marketplace affiliate API or external FastAPI backend later.
  */
 export function getMarketplaceProvider(): MarketplaceProvider {
   if (!providerInstance) {
@@ -15,4 +15,5 @@ export function getMarketplaceProvider(): MarketplaceProvider {
 }
 
 export * from "./types";
+export * from "./offer-source";
 export { MockProvider } from "./mock-provider";

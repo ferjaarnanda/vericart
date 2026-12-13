@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCESS_LEVELS,
   canAddPriceWatch,
   canUseFeature,
   computeTrialEndDate,
@@ -7,7 +8,9 @@ import {
   getLocalDateKey,
   getRemainingDailyChecks,
   isMarketplaceAllowed,
+  PLAN_COMPARISON_ROWS,
   PLANS,
+  resolveAccessLevel,
   resolveEffectivePlan,
   sliceHistoryByPlan,
   TRIAL_LENGTH_DAYS,
@@ -122,5 +125,52 @@ describe("Plans config & freemium gating (lib/plans.ts)", () => {
     expect(expired.plan).toBe("free");
     expect(expired.expired).toBe(true);
     expect(expired.trialEndsAt).toBeNull();
+  });
+
+  it("enforces distinct limits across all three access levels (Tamu, Gratis, Plus)", () => {
+    expect(ACCESS_LEVELS.guest.dailyProductCheckLimit).toBe(3);
+    expect(ACCESS_LEVELS.free.dailyProductCheckLimit).toBe(10);
+    expect(ACCESS_LEVELS.plus.dailyProductCheckLimit).toBeNull();
+
+    // Guest check quota stops at 3 unique products/day
+    let guestLog: DailyCheckLog = { dateKey: "2026-12-13", slugs: [] };
+    for (let i = 1; i <= 3; i += 1) {
+      const res = evaluateProductCheck("guest", guestLog, `g-${i}`, "2026-12-13");
+      expect(res.allowed).toBe(true);
+      guestLog = res.nextLog;
+    }
+    expect(evaluateProductCheck("guest", guestLog, "g-2", "2026-12-13").allowed).toBe(
+      true
+    );
+    expect(evaluateProductCheck("guest", guestLog, "g-4", "2026-12-13").allowed).toBe(
+      false
+    );
+
+    // Guest cannot favorite, watch, self-compare, or view global marketplace
+    expect(canUseFeature("guest", "favorites")).toBe(false);
+    expect(canUseFeature("guest", "price_watches")).toBe(false);
+    expect(canUseFeature("guest", "self_compare")).toBe(false);
+    expect(canUseFeature("guest", "global_marketplace")).toBe(false);
+    expect(canAddPriceWatch("guest", 0, false)).toBe(false);
+    expect(ACCESS_LEVELS.guest.historyDays).toBe(7);
+
+    // Gratis can favorite, self-compare, and watch up to 2, no global
+    expect(canUseFeature("free", "favorites")).toBe(true);
+    expect(canUseFeature("free", "price_watches")).toBe(true);
+    expect(canUseFeature("free", "self_compare")).toBe(true);
+    expect(canUseFeature("free", "global_marketplace")).toBe(false);
+
+    // Unauthenticated users always resolve to guest level
+    expect(resolveAccessLevel(false, "plus", null).level).toBe("guest");
+    expect(resolveAccessLevel(true, "free", null).level).toBe("free");
+    expect(resolveAccessLevel(true, "plus", null).level).toBe("plus");
+
+    // Comparison table defines all three columns
+    expect(PLAN_COMPARISON_ROWS.length).toBeGreaterThanOrEqual(7);
+    for (const row of PLAN_COMPARISON_ROWS) {
+      expect(row.guest.length).toBeGreaterThan(0);
+      expect(row.free.length).toBeGreaterThan(0);
+      expect(row.plus.length).toBeGreaterThan(0);
+    }
   });
 });

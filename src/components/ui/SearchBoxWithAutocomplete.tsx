@@ -17,10 +17,10 @@ interface SearchBoxWithAutocompleteProps {
 
 export function SearchBoxWithAutocomplete({
   initialQuery = "",
-  placeholder = "Cari bantalan XM5, antigores iPad, silikon...",
-  label = "Cari produk aksesori elektronik",
+  placeholder = "Cari produk, mis. bantalan XM5, antigores iPad",
+  label = "Cari produk",
   onSubmitQuery,
-  buttonLabel = "Bandingkan",
+  buttonLabel = "Cari",
   variant = "solid",
 }: SearchBoxWithAutocompleteProps) {
   const router = useRouter();
