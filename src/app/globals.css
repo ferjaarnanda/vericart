@@ -644,3 +644,37 @@ input[type="radio"].vc-radio:disabled {
     animation: vc-shimmer 1.4s ease-in-out infinite;
   }
 }
+
+/* Capture mode (?capture=1): full-height wallpaper, no scrollbar/badges, no motion */
+html[data-capture="1"] {
+  scrollbar-width: none !important;
+}
+
+html[data-capture="1"]::-webkit-scrollbar {
+  display: none !important;
+}
+
+html[data-capture="1"] [data-vc-wallpaper="true"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+}
+
+html[data-capture="1"] [data-custom-scrollbar="true"],
+html[data-capture="1"] nextjs-portal,
+html[data-capture="1"] #__next-build-watcher,
+html[data-capture="1"] [data-nextjs-toast],
+html[data-capture="1"] [data-nextjs-dialog-overlay] {
+  display: none !important;
+}
+
+html[data-capture="1"] *,
+html[data-capture="1"] *::before,
+html[data-capture="1"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

@@ -14,6 +14,7 @@ function isOutlinePreset(value: string | null): value is OutlinePreset {
 export function OutlinePresetSync() {
   const searchParams = useSearchParams();
   const queryOutline = searchParams.get("outline");
+  const queryCapture = searchParams.get("capture");
 
   useEffect(() => {
     let resolved: OutlinePreset = "float";
@@ -38,6 +39,32 @@ export function OutlinePresetSync() {
 
     document.documentElement.dataset.outline = resolved;
   }, [queryOutline]);
+
+  useEffect(() => {
+    const isCapture = queryCapture === "1";
+    if (!isCapture) {
+      delete document.documentElement.dataset.capture;
+      return;
+    }
+
+    document.documentElement.dataset.capture = "1";
+
+    const forceEager = () => {
+      document.querySelectorAll("img").forEach((img) => {
+        if (img.loading === "lazy") img.loading = "eager";
+        img.decoding = "sync";
+      });
+    };
+
+    forceEager();
+    const observer = new MutationObserver(forceEager);
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      delete document.documentElement.dataset.capture;
+    };
+  }, [queryCapture]);
 
   return null;
 }

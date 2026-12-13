@@ -94,6 +94,7 @@ export default function RootLayout({
         {/* Single fixed wallpaper layer behind every page & footer */}
         <div
           aria-hidden="true"
+          data-vc-wallpaper="true"
           className="fixed inset-0 -z-10 overflow-hidden bg-[#031E5A] transform-gpu"
         >
           <Image

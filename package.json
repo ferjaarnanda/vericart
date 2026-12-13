@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "check:images": "node scripts/check-images.mjs",
+    "images:process": "node scripts/process-images.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -28,6 +29,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^3.2.4"

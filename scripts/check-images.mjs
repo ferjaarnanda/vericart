@@ -3,6 +3,7 @@ import path from "node:path";
 
 const root = process.cwd();
 const catalogPath = path.join(root, "src", "lib", "product-images.catalog.json");
+const sourcesPath = path.join(root, "src", "lib", "product-images.sources.json");
 const produkDir = path.join(root, "public", "produk");
 const availableTsPath = path.join(
   root,
@@ -17,6 +18,9 @@ const quiet = process.argv.includes("--quiet");
 fs.mkdirSync(produkDir, { recursive: true });
 
 const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+const sources = fs.existsSync(sourcesPath)
+  ? JSON.parse(fs.readFileSync(sourcesPath, "utf8"))
+  : {};
 const available = {};
 const missing = [];
 const rows = [];
@@ -28,19 +32,27 @@ for (const item of catalog) {
   const hasJpg = fs.existsSync(path.join(produkDir, jpgFile));
 
   let status = "belum";
+  let statusCell = "**belum**";
   if (hasWebp) {
     available[item.slug] = `/produk/${webpFile}`;
     status = "ada";
+    statusCell = "**ada**";
   } else if (hasJpg) {
     available[item.slug] = `/produk/${jpgFile}`;
     status = "ada";
+    statusCell = "**ada**";
   } else {
     missing.push(item);
+    const reason = sources[item.slug]?.reason;
+    if (reason) {
+      statusCell = `**belum** — ${reason}`;
+    }
   }
 
   rows.push({
     ...item,
     status,
+    statusCell,
     foundFilename: hasWebp ? webpFile : jpgFile,
   });
 }
@@ -67,7 +79,7 @@ const mdLines = [
   "|---|---|---|---|---|",
   ...rows.map(
     (r) =>
-      `| \`${r.slug}\` | ${r.name} | \`/public/produk/${r.targetFilename}\` | \`${r.searchQuery}\` | **${r.status}** |`
+      `| \`${r.slug}\` | ${r.name} | \`/public/produk/${r.targetFilename}\` | \`${r.searchQuery}\` | ${r.statusCell} |`
   ),
   "",
 ];
