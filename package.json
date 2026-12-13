@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/check-images.mjs --quiet",
     "build": "next build",
     "start": "next start",
+    "check:images": "node scripts/check-images.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

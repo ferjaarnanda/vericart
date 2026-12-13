@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 export interface CatalogComboboxItem {
   id: string;
@@ -9,6 +10,7 @@ export interface CatalogComboboxItem {
   group?: string;
   subtitle?: string;
   priceLabel: string;
+  imageSlug?: string;
 }
 
 interface CatalogComboboxProps {
@@ -262,21 +264,31 @@ export function CatalogCombobox({
                             : "text-vc-ink hover:bg-vc-blue-soft/30"
                       }`}
                     >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium">
-                          {item.label}
-                        </span>
-                        {item.subtitle && (
-                          <span
-                            className={`block truncate text-[11px] font-normal ${
-                              isHighlighted
-                                ? "text-vc-white/80"
-                                : "text-vc-gray-dark"
-                            }`}
-                          >
-                            {item.subtitle}
-                          </span>
+                      <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                        {item.imageSlug && (
+                          <ProductImage
+                            slug={item.imageSlug}
+                            alt={item.label}
+                            size="xs"
+                            lowPriority
+                          />
                         )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-medium">
+                            {item.label}
+                          </span>
+                          {item.subtitle && (
+                            <span
+                              className={`block truncate text-[11px] font-normal ${
+                                isHighlighted
+                                  ? "text-vc-white/80"
+                                  : "text-vc-gray-dark"
+                              }`}
+                            >
+                              {item.subtitle}
+                            </span>
+                          )}
+                        </span>
                       </span>
                       <span
                         className={`font-num shrink-0 whitespace-nowrap text-[13px] font-bold ${

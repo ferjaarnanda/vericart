@@ -25,7 +25,8 @@ Buka [http://localhost:3000](http://localhost:3000) di browser.
 npm run dev        # Jalankan server pengembangan Next.js
 npm run typecheck  # Pemeriksaan tipe TypeScript strict (tsc --noEmit)
 npm run lint       # Pemeriksaan ESLint
-npm test           # Jalankan seluruh unit test Vitest (engine, plans, offer source)
+npm test           # Jalankan seluruh unit test Vitest (engine, plans, auth, offer source, product images)
+npm run check:images # Cek kelengkapan foto produk di public/produk/ dan perbarui IMAGES.md
 npm run build      # Build produksi Next.js
 npm run start      # Jalankan hasil build produksi
 ```
@@ -171,4 +172,32 @@ Seluruh akses katalog, detail produk, dan audit toko melewati antarmuka `Marketp
 ## Preset Outline & Mode Paket
 
 - **Preset Outline (`?outline=ink|fade|float`)**: Default `float` (border pudar + bayangan lembut + efek angkat hover). Preset disimpan di `sessionStorage` agar perbandingan visual lintas halaman tetap konsisten.
-- **Freemium Gratis vs Plus (`/paket`)**: Konfigurasi tunggal berada di `src/lib/plans.ts`. Masa coba Plus 7 hari berjalan langsung di browser via Zustand `persist` tanpa alur pembayaran dan otomatis kembali ke Gratis setelah melewati `trialEndsAt`.
+- **Tiga Tingkat Akses (`/paket`)**: Konfigurasi tunggal berada di `src/lib/plans.ts` (`Tamu`, `Gratis`, `Plus`). Masa coba Plus 7 hari berjalan langsung di browser tanpa alur pembayaran dan otomatis kembali ke Gratis setelah melewati `trialEndsAt`.
+
+---
+
+## Sumber gambar
+
+Foto produk disimpan lokal di `/public/produk/<slug>.jpg` (atau `.webp`, persegi 1:1, minimal 800×800 px, latar terang netral). Lihat checklist pencarian di [`public/produk/IMAGES.md`](public/produk/IMAGES.md) dan jalankan `npm run check:images` untuk melihat file yang belum tersedia.
+
+| File | Tautan sumber | Diambil oleh |
+|---|---|---|
+| `public/produk/sony-wh-1000xm5-featured.jpg` | Aset studio lokal (1024×1024, latar putih) | Tim VeriCart |
+| `public/produk/bantalan-sony-wh1000xm5.jpg` | — | — |
+| `public/produk/bantalan-sony-wh1000xm4.jpg` | Aset studio lokal (1024×1024, latar putih) | Tim VeriCart |
+| `public/produk/bantalan-bose-qc45.jpg` | — | — |
+| `public/produk/bantalan-logitech-g-pro-x.jpg` | — | — |
+| `public/produk/bantalan-ath-m50x.jpg` | — | — |
+| `public/produk/bantalan-hyperx-cloud-ii.jpg` | — | — |
+| `public/produk/antigores-ipad-10.jpg` | Aset studio lokal (1024×1024, latar putih) | Tim VeriCart |
+| `public/produk/antigores-galaxy-tab-a9.jpg` | — | — |
+| `public/produk/antigores-xiaomi-pad-6.jpg` | — | — |
+| `public/produk/antigores-ipad-air-m2.jpg` | — | — |
+| `public/produk/antigores-huawei-matepad-115.jpg` | — | — |
+| `public/produk/antigores-lenovo-tab-m11.jpg` | — | — |
+| `public/produk/silikon-sony-wf1000xm4.jpg` | — | — |
+| `public/produk/silikon-airpods-pro-2.jpg` | — | — |
+| `public/produk/silikon-soundcore-r50i.jpg` | Aset studio lokal (1024×1024, latar putih) | Tim VeriCart |
+| `public/produk/silikon-samsung-buds2-pro.jpg` | — | — |
+| `public/produk/silikon-moondrop-chu-ii.jpg` | — | — |
+| `public/produk/silikon-jabra-elite-4.jpg` | — | — |

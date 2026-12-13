@@ -2,16 +2,13 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import {
-  formatFullDateId,
-  formatRupiah,
-  MARKETPLACE_LABELS,
-} from "@/lib/engine";
+import { ChevronDown, ChevronUp, Minus } from "lucide-react";
+import { formatRupiah } from "@/lib/engine";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useVeriCartStore } from "@/lib/store/useVeriCartStore";
 import { usePlan } from "@/lib/store/usePlanStore";
 import { RequireAuth } from "@/components/auth/RequireAuth";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 export interface DashboardCatalogItem {
   slug: string;
@@ -27,35 +24,18 @@ interface DashboardClientProps {
   catalog: DashboardCatalogItem[];
 }
 
-function formatMovementLine(
+function getMovementDelta(
   currentTotal: number,
   previousBestTotal: number | undefined,
   delta3Days: number
-): string {
+): number {
   if (
     typeof previousBestTotal === "number" &&
     previousBestTotal !== currentTotal
   ) {
-    const diff = currentTotal - previousBestTotal;
-    if (diff < 0) {
-      return `turun ${formatRupiah(Math.abs(diff))} sejak pemeriksaan terakhir`;
-    }
-    return `naik ${formatRupiah(diff)} sejak pemeriksaan terakhir`;
+    return currentTotal - previousBestTotal;
   }
-
-  if (delta3Days < 0) {
-    return `turun ${formatRupiah(Math.abs(delta3Days))} sejak 3 hari lalu`;
-  }
-  if (delta3Days > 0) {
-    return `naik ${formatRupiah(delta3Days)} sejak 3 hari lalu`;
-  }
-  return "stabil sejak 3 hari lalu";
-}
-
-function formatCompactChange(delta3Days: number): string {
-  if (delta3Days < 0) return `turun ${formatRupiah(Math.abs(delta3Days))}`;
-  if (delta3Days > 0) return `naik ${formatRupiah(delta3Days)}`;
-  return "stabil";
+  return delta3Days;
 }
 
 function DashboardContent({ catalog }: DashboardClientProps) {
@@ -63,13 +43,7 @@ function DashboardContent({ catalog }: DashboardClientProps) {
   const favorites = useVeriCartStore((s) => s.favorites);
   const alerts = useVeriCartStore((s) => s.alerts);
 
-  const {
-    isPlus,
-    trialEndsAt,
-    usedChecksToday,
-    limits,
-    config,
-  } = usePlan();
+  const { usedChecksToday, limits } = usePlan();
 
   const catalogMap = useMemo(() => {
     const map: Record<string, DashboardCatalogItem> = {};
@@ -79,7 +53,7 @@ function DashboardContent({ catalog }: DashboardClientProps) {
     return map;
   }, [catalog]);
 
-  // Sort watches: reached targets first, then by closest gap
+  // Reached targets first, then closest gap
   const sortedWatches = useMemo(() => {
     return [...alerts].sort((a, b) => {
       const aCur = catalogMap[a.productSlug]?.bestTotal ?? a.savedBestTotal;
@@ -99,67 +73,53 @@ function DashboardContent({ catalog }: DashboardClientProps) {
     [favorites, catalogMap]
   );
 
-  const formattedTrialEnd = trialEndsAt
-    ? formatFullDateId(trialEndsAt.slice(0, 10))
-    : null;
-
   const dailyLimit = limits.dailyProductCheckLimit;
   const quotaPct =
     dailyLimit === null
       ? 100
-      : Math.min(100, Math.round((usedChecksToday / Math.max(1, dailyLimit)) * 100));
+      : Math.min(
+          100,
+          Math.round((usedChecksToday / Math.max(1, dailyLimit)) * 100)
+        );
 
-  const firstName = user?.nama.trim() || "Pengguna";
+  const displayName = user?.nama.trim() || "Pengguna";
 
   return (
-    <div className="vc-container pt-[112px] pb-16 md:pt-[124px] md:pb-24 space-y-10">
-      {/* Greeting directly on fixed wallpaper */}
-      <header className="space-y-2 max-w-2xl">
-        <h1 className="text-[32px] sm:text-[42px] font-bold leading-[1.12] tracking-[-0.02em] text-white">
-          Halo, {firstName}
-        </h1>
-        <p className="text-[15px] font-normal leading-[1.6] text-white/85">
-          Pantauan target harga, kuota cek hari ini, dan produk favorit yang
-          kamu simpan.
-        </p>
-      </header>
+    <div className="vc-container pt-[112px] pb-16 md:pt-[124px] md:pb-24 space-y-8">
+      {/* One-line greeting, no subtitle */}
+      <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.12] tracking-[-0.02em] text-white">
+        Halo, {displayName}
+      </h1>
 
-      {/* Asymmetric two-column layout (NOT equal KPI cards) */}
+      {/* Asymmetric two-column layout */}
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left wide column (8 cols): Pantauan harga ledger */}
+        {/* Left wide panel: Pantauan */}
         <section
           aria-labelledby="dashboard-watches-heading"
-          className="vc-panel-dense lg:col-span-8 min-w-0 p-6 md:p-8 space-y-5"
+          className="vc-panel-dense lg:col-span-8 min-w-0 p-6 md:p-8 space-y-4"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-vc-hairline pb-4">
-            <div className="space-y-0.5">
-              <h2
-                id="dashboard-watches-heading"
-                className="text-[20px] font-bold text-vc-ink"
-              >
-                Pantauan harga
-              </h2>
-              <p className="font-num text-[13px] font-normal text-vc-gray-dark">
-                {sortedWatches.length} dari {limits.maxWatches} slot aktif
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-3 border-b border-vc-hairline pb-3.5">
+            <h2
+              id="dashboard-watches-heading"
+              className="text-[18px] font-bold text-vc-ink"
+            >
+              Pantauan
+            </h2>
             <Link
               href="/pantauan"
-              className="inline-flex items-center gap-1 text-[14px] font-medium text-vc-blue hover:underline shrink-0"
+              className="text-[13px] font-medium text-vc-blue hover:underline shrink-0"
             >
-              <span>Kelola pantauan</span>
-              <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+              Kelola
             </Link>
           </div>
 
           {sortedWatches.length === 0 ? (
-            <div className="py-4 space-y-4">
-              <p className="text-[15px] font-normal text-vc-gray-dark">
-                Belum ada produk yang dipantau. Pasang target total bayar agar
-                perubahan harga langsung muncul di sini.
+            <div className="py-3 flex flex-wrap items-center justify-between gap-4">
+              <p className="text-[14px] font-normal text-vc-gray-dark">
+                Belum ada pantauan
               </p>
               <Link href="/cari" className="vc-btn-primary px-5 text-[14px]">
-                Cari produk untuk dipantau
+                Cari produk
               </Link>
             </div>
           ) : (
@@ -167,65 +127,115 @@ function DashboardContent({ catalog }: DashboardClientProps) {
               {sortedWatches.map((alert) => {
                 const live = catalogMap[alert.productSlug];
                 const currentTotal = live?.bestTotal ?? alert.savedBestTotal;
-                const delta3Days = live?.delta3Days ?? 0;
-                const reached = currentTotal <= alert.targetPrice;
-                const gap = currentTotal - alert.targetPrice;
-                const movement = formatMovementLine(
+                const delta = getMovementDelta(
                   currentTotal,
                   alert.previousBestTotal,
-                  delta3Days
+                  live?.delta3Days ?? 0
+                );
+                const reached = currentTotal <= alert.targetPrice;
+                const progressPct = Math.max(
+                  8,
+                  Math.min(
+                    96,
+                    Math.round(
+                      (alert.targetPrice / Math.max(1, currentTotal)) * 100
+                    )
+                  )
                 );
 
                 return (
                   <li
                     key={alert.id}
-                    className="py-5 first:pt-1 last:pb-1 space-y-3"
+                    className="py-4 first:pt-1 last:pb-1 flex items-center gap-3.5 sm:gap-4 min-w-0"
                   >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                          <span className="font-medium text-vc-ink">
-                            {reached ? "Tercapai" : "Belum tercapai"}
-                          </span>
-                          <span aria-hidden="true" className="text-vc-gray">
-                            ·
-                          </span>
-                          <span className="font-normal text-vc-gray-dark">
-                            {live
-                              ? `${live.bestStoreName} (${MARKETPLACE_LABELS[live.bestMarketplace]})`
-                              : alert.categoryLabel}
-                          </span>
-                        </div>
-                        <h3 className="text-[16px] font-bold leading-snug text-vc-ink">
-                          <Link
-                            href={`/produk/${alert.productSlug}`}
-                            className="hover:text-vc-blue"
-                          >
-                            {alert.productName}
-                          </Link>
-                        </h3>
-                        <p className="font-num text-[13px] font-normal text-vc-gray-dark">
-                          {movement}
-                        </p>
-                      </div>
+                    <Link
+                      href={`/produk/${alert.productSlug}`}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    >
+                      <ProductImage
+                        slug={alert.productSlug}
+                        alt={alert.productName}
+                        size="sm"
+                      />
+                    </Link>
 
-                      <div className="shrink-0 sm:text-right">
-                        <p
-                          className={`font-num text-[22px] font-bold leading-none ${
-                            reached ? "text-vc-blue" : "text-vc-ink"
-                          }`}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <Link
+                        href={`/produk/${alert.productSlug}`}
+                        title={alert.productName}
+                        className="block truncate text-[15px] font-bold text-vc-ink hover:text-vc-blue"
+                      >
+                        {alert.productName}
+                      </Link>
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
+                          aria-label={
+                            delta < 0
+                              ? `Turun ${formatRupiah(Math.abs(delta))}`
+                              : delta > 0
+                                ? `Naik ${formatRupiah(delta)}`
+                                : "Stabil"
+                          }
+                          className="font-num inline-flex items-center gap-0.5 text-[12px] font-medium text-vc-ink"
                         >
-                          {formatRupiah(currentTotal)}
-                        </p>
-                        <p className="font-num mt-1.5 text-[13px] font-normal text-vc-gray-dark">
-                          Target {formatRupiah(alert.targetPrice)}
-                        </p>
-                        <p className="font-num mt-0.5 text-[12px] font-normal text-vc-gray-dark">
-                          {gap <= 0
-                            ? `${formatRupiah(Math.abs(gap))} di bawah target`
-                            : `+${formatRupiah(gap)} di atas target`}
-                        </p>
+                          {delta < 0 ? (
+                            <ChevronDown
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          ) : delta > 0 ? (
+                            <ChevronUp
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Minus
+                              size={13}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{formatRupiah(Math.abs(delta))}</span>
+                        </span>
+
+                        {reached ? (
+                          <span className="inline-flex items-center rounded-full border border-vc-blue-dark bg-vc-blue px-2.5 py-0.5 text-[11px] font-medium text-vc-white">
+                            Tercapai
+                          </span>
+                        ) : (
+                          <div
+                            role="progressbar"
+                            aria-label={`Progres target ${alert.productName}`}
+                            aria-valuenow={progressPct}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            className="vc-control-outline h-1.5 w-24 sm:w-28 overflow-hidden rounded-full bg-vc-white"
+                          >
+                            <div
+                              className="h-full rounded-full bg-vc-blue"
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                        )}
                       </div>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <p
+                        className={`font-num text-[20px] font-bold leading-none ${
+                          reached ? "text-vc-blue" : "text-vc-ink"
+                        }`}
+                      >
+                        {formatRupiah(currentTotal)}
+                      </p>
+                      <p className="font-num mt-1 text-[12px] font-normal text-vc-gray-dark whitespace-nowrap">
+                        target {formatRupiah(alert.targetPrice)}
+                      </p>
                     </div>
                   </li>
                 );
@@ -234,75 +244,58 @@ function DashboardContent({ catalog }: DashboardClientProps) {
           )}
         </section>
 
-        {/* Right slim column (4 cols): Kuota cek hari ini + Favorit */}
+        {/* Right column: Kuota hari ini + Favorit thumbnail grid */}
         <aside className="lg:col-span-4 min-w-0 space-y-6">
-          {/* Kuota cek hari ini */}
+          {/* Kuota hari ini (no duplicated plan label) */}
           <section
             aria-labelledby="dashboard-quota-heading"
-            className="vc-panel-dense p-6 space-y-4"
+            className="vc-panel-dense p-6 space-y-3.5"
           >
-            <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
               <h2
                 id="dashboard-quota-heading"
-                className="text-[16px] font-bold text-vc-ink"
+                className="text-[15px] font-bold text-vc-ink"
               >
-                Kuota cek hari ini
+                Kuota hari ini
               </h2>
-              {dailyLimit === null ? (
-                <p className="font-num text-[24px] font-bold leading-tight text-vc-blue">
-                  Tanpa batas
-                </p>
-              ) : (
-                <p className="font-num text-[24px] font-bold leading-tight text-vc-ink">
-                  {usedChecksToday} dari {dailyLimit}
-                </p>
-              )}
-              <p className="text-[13px] font-normal text-vc-gray-dark">
-                {dailyLimit === null
-                  ? `${usedChecksToday} produk dibuka hari ini.`
-                  : "Produk berbeda yang dibuka hari ini."}
-              </p>
+              <Link
+                href="/paket"
+                className="text-[13px] font-medium text-vc-blue hover:underline shrink-0"
+              >
+                Paket
+              </Link>
             </div>
 
-            {/* Thin pill progress bar */}
+            <p className="font-num text-[28px] font-bold leading-none text-vc-ink">
+              {dailyLimit === null ? "∞" : `${usedChecksToday}/${dailyLimit}`}
+            </p>
+
             <div
               role="progressbar"
-              aria-label="Penggunaan kuota cek produk hari ini"
+              aria-label="Kuota cek hari ini"
               aria-valuenow={quotaPct}
               aria-valuemin={0}
               aria-valuemax={100}
-              className="vc-control-outline h-2.5 w-full overflow-hidden rounded-full bg-vc-white"
+              className="vc-control-outline h-2 w-full overflow-hidden rounded-full bg-vc-white"
             >
               <div
                 className="h-full rounded-full bg-vc-blue transition-[width] duration-200"
-                style={{ width: `${Math.max(quotaPct, usedChecksToday > 0 ? 6 : 0)}%` }}
+                style={{
+                  width: `${Math.max(quotaPct, usedChecksToday > 0 ? 6 : 0)}%`,
+                }}
               />
-            </div>
-
-            <div className="border-t border-vc-hairline pt-4 flex items-center justify-between gap-2 text-[13px]">
-              <span className="font-medium text-vc-ink">
-                {isPlus
-                  ? `Plus aktif${formattedTrialEnd ? ` sampai ${formattedTrialEnd}` : ""}`
-                  : `Paket ${config.label}`}
-              </span>
-              <Link
-                href="/paket"
-                className="font-medium text-vc-blue hover:underline shrink-0"
-              >
-                {isPlus ? "Kelola paket" : "Lihat paket"}
-              </Link>
             </div>
           </section>
 
-          {/* Favorit */}
+          {/* Favorit: 3-column thumbnail grid with price underneath */}
           <section
             aria-labelledby="dashboard-favorites-heading"
             className="vc-panel-dense p-6 space-y-4"
           >
-            <div className="flex items-baseline justify-between gap-2 border-b border-vc-hairline pb-3">
+            <div className="flex items-center justify-between gap-2 border-b border-vc-hairline pb-3">
               <h2
                 id="dashboard-favorites-heading"
-                className="text-[16px] font-bold text-vc-ink"
+                className="text-[15px] font-bold text-vc-ink"
               >
                 Favorit
               </h2>
@@ -310,40 +303,42 @@ function DashboardContent({ catalog }: DashboardClientProps) {
                 href="/favorit"
                 className="text-[13px] font-medium text-vc-blue hover:underline shrink-0"
               >
-                Semua ({favoriteItems.length})
+                Semua
               </Link>
             </div>
 
             {favoriteItems.length === 0 ? (
-              <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[14px] font-normal text-vc-gray-dark">
-                  Belum ada produk favorit tersimpan.
+                  Belum ada favorit
                 </p>
-                <Link href="/cari" className="vc-btn-secondary px-4 text-[13px]">
-                  Jelajahi katalog
+                <Link
+                  href="/cari"
+                  className="vc-btn-secondary min-h-[38px] px-4 text-[13px]"
+                >
+                  Cari produk
                 </Link>
               </div>
             ) : (
-              <ul className="divide-y divide-vc-hairline">
-                {favoriteItems.slice(0, 5).map((item) => (
-                  <li
-                    key={item.slug}
-                    className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <Link
-                        href={`/produk/${item.slug}`}
-                        className="block text-[14px] font-medium leading-snug text-vc-ink hover:text-vc-blue"
-                      >
-                        {item.name}
-                      </Link>
-                      <p className="font-num text-[12px] font-normal text-vc-gray-dark">
-                        {formatCompactChange(item.delta3Days)}
-                      </p>
-                    </div>
-                    <span className="font-num shrink-0 text-[14px] font-bold text-vc-ink">
-                      {formatRupiah(item.bestTotal)}
-                    </span>
+              <ul className="grid grid-cols-3 gap-3">
+                {favoriteItems.slice(0, 6).map((item) => (
+                  <li key={item.slug} className="min-w-0">
+                    <Link
+                      href={`/produk/${item.slug}`}
+                      title={item.name}
+                      aria-label={`${item.name} — ${formatRupiah(item.bestTotal)}`}
+                      className="group block space-y-1.5 text-center"
+                    >
+                      <ProductImage
+                        slug={item.slug}
+                        alt={item.name}
+                        size="fluid"
+                        className="group-hover:border-vc-blue transition-colors"
+                      />
+                      <span className="font-num block truncate text-[12px] font-bold text-vc-ink group-hover:text-vc-blue">
+                        {formatRupiah(item.bestTotal)}
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>

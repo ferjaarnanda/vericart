@@ -14,6 +14,7 @@ import { ReceiptBreakdown } from "@/components/ui/ReceiptBreakdown";
 import { TrustScoreRing } from "@/components/ui/TrustScoreRing";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
 import { MemberHomeRedirect } from "@/components/auth/MemberHomeRedirect";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 const QUICK_CATEGORIES: Array<{ id: CategoryId; label: string }> = [
   { id: "bantalan-headphone", label: CATEGORY_LABELS["bantalan-headphone"] },
@@ -215,8 +216,14 @@ export default async function HomePage() {
 
           {/* 3-COLUMN FEATURED CASE: Sony WH-1000XM5 in ONE panel separated by hairlines */}
           <article className="vc-panel-dense p-6 md:p-8 space-y-6">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+              <ProductImage
+                slug={featuredCase.slug}
+                alt={featuredCase.name}
+                category="bantalan-headphone"
+                size="md"
+              />
+              <div className="space-y-2 min-w-0">
                 <p className="text-[13px] font-normal text-vc-gray-dark">
                   Kasus 01 · Lokal vs toko global · {featuredCase.name}
                 </p>

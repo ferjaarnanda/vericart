@@ -17,6 +17,7 @@ import { usePlan } from "@/lib/store/usePlanStore";
 import { SearchBoxWithAutocomplete } from "@/components/ui/SearchBoxWithAutocomplete";
 import { TrustScoreBadge } from "@/components/ui/TrustScoreBadge";
 import { FavoriteButton } from "@/components/ui/FavoriteButton";
+import { ProductImage } from "@/components/ui/ProductImage";
 import { LockedFeature } from "@/components/ui/LockedFeature";
 
 const CATEGORIES: Array<{ id: CategoryId | "all"; label: string }> = [
@@ -690,8 +691,23 @@ export function SearchClient({ initialData }: SearchClientProps) {
                       className="vc-row-interactive p-5 sm:p-6 hover:bg-vc-white/60"
                     >
                       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                        {/* Left Info Block */}
-                        <div className="min-w-0 space-y-2">
+                        {/* Left Thumbnail (72px) + Info Block */}
+                        <div className="flex items-start gap-4 min-w-0 flex-1">
+                          <Link
+                            href={`/produk/${item.product.slug}`}
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className="shrink-0 mt-0.5"
+                          >
+                            <ProductImage
+                              slug={item.product.slug}
+                              alt={item.product.name}
+                              category={item.product.category}
+                              size="md"
+                            />
+                          </Link>
+
+                          <div className="min-w-0 flex-1 space-y-2">
                           <div>
                             <h2 className="text-[17px] font-bold leading-snug text-vc-ink">
                               <Link
@@ -758,6 +774,7 @@ export function SearchClient({ initialData }: SearchClientProps) {
                               {formatRupiah(competingTrapOffer.cost.totalPrice)}
                             </p>
                           )}
+                          </div>
                         </div>
 
                         {/* Right Price + Actions */}

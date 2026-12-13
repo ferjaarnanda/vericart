@@ -12,6 +12,7 @@ import {
 import { getOfferSourceProvider } from "@/lib/providers/offer-source";
 import { ReceiptBreakdown } from "@/components/ui/ReceiptBreakdown";
 import { RequireAuth } from "@/components/auth/RequireAuth";
+import { ProductImage } from "@/components/ui/ProductImage";
 import {
   CatalogCombobox,
   type CatalogComboboxItem,
@@ -186,6 +187,7 @@ function BandingkanContent({ catalogEntries }: BandingkanClientProps) {
         label: entry.name,
         group: entry.categoryLabel,
         priceLabel: formatRupiah(entry.lowestTotal),
+        imageSlug: entry.slug,
       })),
     [catalogEntries]
   );
@@ -506,14 +508,21 @@ function BandingkanContent({ catalogEntries }: BandingkanClientProps) {
           />
 
           {selectedEntry && (
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between text-[13px]">
-              <p className="font-normal text-vc-gray-dark">
-                Diisi dari katalog:{" "}
-                <span className="font-medium text-vc-ink">
-                  {selectedEntry.name}
-                </span>
-                . Ubah angka sesukamu.
-              </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between text-[13px]">
+              <div className="flex items-center gap-3 min-w-0">
+                <ProductImage
+                  slug={selectedEntry.slug}
+                  alt={selectedEntry.name}
+                  size="sm"
+                />
+                <p className="font-normal text-vc-gray-dark min-w-0">
+                  Diisi dari katalog:{" "}
+                  <span className="font-medium text-vc-ink">
+                    {selectedEntry.name}
+                  </span>
+                  . Ubah angka sesukamu.
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"

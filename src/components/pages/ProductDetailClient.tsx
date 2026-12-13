@@ -28,6 +28,7 @@ import { FavoriteButton } from "@/components/ui/FavoriteButton";
 import { ReceiptBreakdown } from "@/components/ui/ReceiptBreakdown";
 import { PriceHistoryChart } from "@/components/ui/PriceHistoryChart";
 import { LockedFeature } from "@/components/ui/LockedFeature";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 const COURIERS: CourierType[] = ["reguler", "hemat", "next_day"];
 const EMPTY_ALERTS: PriceAlert[] = [];
@@ -661,49 +662,55 @@ export function ProductDetailClient({
         </div>
       </header>
 
-      {/* Product Summary Frosted Panel (includes small gray daily check counter on Gratis) */}
+      {/* Product Summary Frosted Panel (includes 320px product photo + daily check counter) */}
       <section className="vc-panel p-6 md:p-8 space-y-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-3 min-w-0">
-            <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 text-[13px] font-normal text-vc-gray-dark">
-              <span>
-                {product.categoryLabel} · {product.brand} · Varian:{" "}
-                {product.variant}
-              </span>
-              {!isPlus && planHydrated && remainingChecksToday !== null && (
-                <>
-                  <span aria-hidden="true" className="hidden sm:inline">
-                    ·
-                  </span>
-                  <span className="font-num text-vc-gray">
-                    Sisa cek hari ini {remainingChecksToday} dari{" "}
-                    {limits.dailyProductCheckLimit}
-                  </span>
-                </>
-              )}
-            </div>
-
-            <ul className="flex flex-wrap gap-2">
-              {product.specs.map((spec) => (
-                <li
-                  key={spec}
-                  className="vc-control-outline rounded-full bg-vc-white/75 px-3.5 py-1 text-[13px] font-normal text-vc-ink"
-                >
-                  {spec}
-                </li>
-              ))}
-            </ul>
-            <p className="text-[14px] font-normal text-vc-gray-dark">
-              <span className="font-medium text-vc-ink">Kompatibilitas:</span>{" "}
-              {product.compatibility}
-            </p>
-            <p className="text-[14px] font-normal text-vc-gray-dark">
-              <span className="font-medium text-vc-ink">Cocok untuk:</span>{" "}
-              {product.typicalStudentUse}
-            </p>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-8">
+          <div className="mx-auto shrink-0 lg:mx-0">
+            <ProductImage
+              slug={product.slug}
+              alt={product.name}
+              category={product.category}
+              size="lg"
+              priority
+            />
           </div>
 
-          <div className="border-t border-vc-hairline pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8 lg:min-w-[290px] space-y-2 shrink-0">
+          <div className="min-w-0 flex-1 flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+            <div className="space-y-3 min-w-0">
+              <div className="space-y-1">
+                <p className="text-[13px] font-normal text-vc-gray-dark">
+                  {product.categoryLabel} · {product.brand} · Varian:{" "}
+                  {product.variant}
+                </p>
+                {!isPlus && planHydrated && remainingChecksToday !== null && (
+                  <p className="font-num text-[12px] font-normal text-vc-gray">
+                    Sisa cek hari ini {remainingChecksToday} dari{" "}
+                    {limits.dailyProductCheckLimit}
+                  </p>
+                )}
+              </div>
+
+              <ul className="flex flex-wrap gap-2">
+                {product.specs.map((spec) => (
+                  <li
+                    key={spec}
+                    className="vc-control-outline rounded-full bg-vc-white/75 px-3.5 py-1 text-[13px] font-normal text-vc-ink"
+                  >
+                    {spec}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[14px] font-normal text-vc-gray-dark">
+                <span className="font-medium text-vc-ink">Kompatibilitas:</span>{" "}
+                {product.compatibility}
+              </p>
+              <p className="text-[14px] font-normal text-vc-gray-dark">
+                <span className="font-medium text-vc-ink">Cocok untuk:</span>{" "}
+                {product.typicalStudentUse}
+              </p>
+            </div>
+
+            <div className="border-t border-vc-hairline pt-5 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8 xl:min-w-[260px] space-y-2 shrink-0">
             <p className="text-[13px] font-normal text-vc-gray-dark">
               {bestOffer.cost.isProvisional
                 ? "Total sementara terendah"
@@ -734,6 +741,7 @@ export function ProductDetailClient({
                   (belum lengkap)
                 </span>
               )}
+            </div>
             </div>
           </div>
         </div>
